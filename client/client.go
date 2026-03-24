@@ -15,11 +15,13 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jeffWelling/vkj/config"
 	"github.com/jeffWelling/vkj/logging"
 	"github.com/jeffWelling/vkj/output"
+	"github.com/jeffWelling/vkj/version"
 )
 
 // PaginationInfo holds pagination metadata extracted from Vikunja response headers.
@@ -30,9 +32,11 @@ type PaginationInfo struct {
 
 // Client is the base HTTP client for the Vikunja API.
 type Client struct {
-	cfg    *config.Config
-	http   *http.Client
-	logger *logging.Logger
+	cfg           *config.Config
+	http          *http.Client
+	logger        *logging.Logger
+	versionOnce   sync.Once
+	ServerVersion string // populated after the first API call
 }
 
 // New creates a new Client using the provided config and logger.
@@ -257,6 +261,11 @@ func (c *Client) doFull(method, path string, body interface{}, params url.Values
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 
+	// On the first API call, check the server version (non-blocking best-effort).
+	c.versionOnce.Do(func() {
+		c.checkServerVersion()
+	})
+
 	start := time.Now()
 	resp, err := c.http.Do(req)
 	duration := time.Since(start)
@@ -310,6 +319,54 @@ func (c *Client) doFull(method, path string, body interface{}, params url.Values
 	}
 
 	return json.RawMessage(respBytes), pagination, nil
+}
+
+// checkServerVersion fetches /api/v1/info and warns on stderr if the server
+// version exceeds MaxTestedServerVersion. Skipped if SkipVersionCheck is set.
+// Errors are silently ignored — a version check failure must not block the user.
+func (c *Client) checkServerVersion() {
+	if c.cfg.SkipVersionCheck {
+		return
+	}
+
+	infoURL := strings.TrimRight(c.cfg.ServerURL, "/") + "/api/v1/info"
+	req, err := http.NewRequest(http.MethodGet, infoURL, nil)
+	if err != nil {
+		return
+	}
+	req.Header.Set("Authorization", "Bearer "+c.cfg.Token)
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	if resp.StatusCode != http.StatusOK {
+		return
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return
+	}
+
+	var info struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(body, &info); err != nil || info.Version == "" {
+		return
+	}
+
+	c.ServerVersion = info.Version
+
+	if version.IsNewerThan(info.Version, version.MaxTestedServerVersion) {
+		fmt.Fprintf(os.Stderr,
+			"warning: server version %s is newer than the highest tested version %s — some features may behave unexpectedly\n",
+			info.Version, version.MaxTestedServerVersion,
+		)
+	}
 }
 
 // mapHTTPError converts an HTTP status code and response body to an *output.APIError.
