@@ -34,6 +34,7 @@ func init() {
 	taskCmd.AddCommand(taskCreateCmd)
 	taskCmd.AddCommand(taskUpdateCmd)
 	taskCmd.AddCommand(taskDeleteCmd)
+	taskCmd.AddCommand(taskEnsureCmd)
 
 	// task list flags
 	taskListCmd.Flags().Int64("project-id", 0, "Filter tasks by project ID")
@@ -64,6 +65,13 @@ func init() {
 
 	// task delete flags
 	taskDeleteCmd.Flags().Int64("id", 0, "Task ID (required)")
+
+	// task ensure flags
+	taskEnsureCmd.Flags().Int64("project-id", 0, "Project ID (required)")
+	taskEnsureCmd.Flags().String("title", "", "Task title (required, used as identity key)")
+	taskEnsureCmd.Flags().String("description", "", "Task description")
+	taskEnsureCmd.Flags().Int("priority", 0, "Task priority (0–5)")
+	taskEnsureCmd.Flags().String("due-date", "", "Due date in RFC3339 format")
 }
 
 // ---------------------------------------------------------------------------
@@ -507,5 +515,121 @@ Delete with confirmation bypassed:
 			})
 		}
 		return render(cmd, before, &output.Meta{Action: "deleted"})
+	},
+}
+
+// ---------------------------------------------------------------------------
+// task ensure
+// ---------------------------------------------------------------------------
+
+var taskEnsureCmd = &cobra.Command{
+	Use:   "ensure",
+	Short: "Idempotent create-or-update a task",
+	Long: `Ensure a task exists with the desired state. Matches on --project-id + --title.
+
+If no matching task is found, one is created. If a match is found and the
+desired fields differ, it is updated. If the match already has the desired
+state, no action is taken.
+
+Examples:
+  # Ensure via flags
+  vkj task ensure --project-id 3 --title "Write tests" --priority 2
+
+  # Ensure via JSON
+  vkj task ensure --project-id 3 --json '{"title":"Write tests","priority":2}'`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		projectID, _ := cmd.Flags().GetInt64("project-id")
+
+		var body map[string]interface{}
+
+		if flagJSON != "" {
+			raw, err := readJSONInput(flagJSON)
+			if err != nil {
+				return renderError(output.NewAPIError("validation_error", err.Error(), nil))
+			}
+			m, convErr := jsonToMap(raw)
+			if convErr != nil {
+				return renderError(output.NewAPIError("validation_error", convErr.Error(), nil))
+			}
+			body = m
+			// Extract project_id from JSON if present.
+			if v, ok := body["project_id"]; ok {
+				if n, ok := v.(float64); ok {
+					projectID = int64(n)
+				}
+			}
+		} else {
+			title, _ := cmd.Flags().GetString("title")
+			if title == "" {
+				return renderError(output.NewAPIError("validation_error", "--title is required", nil))
+			}
+			body = map[string]interface{}{"title": title}
+			if desc, _ := cmd.Flags().GetString("description"); desc != "" {
+				body["description"] = desc
+			}
+			if prio, _ := cmd.Flags().GetInt("priority"); prio != 0 {
+				body["priority"] = prio
+			}
+			if due, _ := cmd.Flags().GetString("due-date"); due != "" {
+				body["due_date"] = due
+			}
+		}
+
+		if projectID == 0 {
+			return renderError(output.NewAPIError("validation_error", "--project-id is required", nil))
+		}
+
+		title, _ := body["title"].(string)
+		if title == "" {
+			return renderError(output.NewAPIError("validation_error", "title is required in body or via --title", nil))
+		}
+
+		opts := EnsureOpts{
+			QueryFn: func() (json.RawMessage, error) {
+				filterExpr := "title = \"" + title + "\""
+				listOpts := client.TaskListOptions{
+					Page:    1,
+					PerPage: 50,
+					Filter:  filterExpr,
+				}
+				raw, _, err := apiClient.Tasks().List(listOpts)
+				return raw, err
+			},
+			CreateFn: func() (json.RawMessage, error) {
+				return apiClient.Tasks().Create(projectID, body)
+			},
+			UpdateFn: func(id int64) (json.RawMessage, error) {
+				return apiClient.Tasks().Update(id, body)
+			},
+			MatchFn: func(raw json.RawMessage) []map[string]interface{} {
+				return matchByTitleAndField(raw, title, "project_id", float64(projectID))
+			},
+			Body: body,
+		}
+
+		result, err := runEnsure(opts)
+		if err != nil {
+			if apiErr, ok := err.(*output.APIError); ok {
+				return renderError(apiErr)
+			}
+			return renderError(output.NewAPIError("ensure_error", err.Error(), nil))
+		}
+
+		if cfg.AuditLog && !flagSkipAuditLog {
+			var resourceID interface{}
+			if m, ok := result.Data.(map[string]interface{}); ok {
+				resourceID = m["id"]
+			}
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "task.ensure",
+				ResourceID: resourceID,
+				Command:    strings.Join(os.Args, " "),
+				Before:     nil,
+				After:      result.Data,
+			})
+		}
+
+		return render(cmd, result.Data, &output.Meta{Action: result.Action})
 	},
 }

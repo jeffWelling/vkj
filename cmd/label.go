@@ -33,6 +33,7 @@ func init() {
 	labelCmd.AddCommand(labelCreateCmd)
 	labelCmd.AddCommand(labelUpdateCmd)
 	labelCmd.AddCommand(labelDeleteCmd)
+	labelCmd.AddCommand(labelEnsureCmd)
 
 	// label list flags
 	labelListCmd.Flags().Int("page", 1, "Page number (1-based)")
@@ -54,6 +55,11 @@ func init() {
 
 	// label delete flags
 	labelDeleteCmd.Flags().Int64("id", 0, "Label ID (required)")
+
+	// label ensure flags
+	labelEnsureCmd.Flags().String("title", "", "Label title (required, used as identity key)")
+	labelEnsureCmd.Flags().String("description", "", "Label description")
+	labelEnsureCmd.Flags().String("hex-color", "", "Label color in hex (e.g. #ff0000)")
 }
 
 // ---------------------------------------------------------------------------
@@ -344,5 +350,100 @@ Delete with confirmation bypassed:
 			})
 		}
 		return render(cmd, before, &output.Meta{Action: "deleted"})
+	},
+}
+
+// ---------------------------------------------------------------------------
+// label ensure
+// ---------------------------------------------------------------------------
+
+var labelEnsureCmd = &cobra.Command{
+	Use:   "ensure",
+	Short: "Idempotent create-or-update a label",
+	Long: `Ensure a label exists with the desired state. Matches on --title.
+
+If no matching label is found, one is created. If a match is found and the
+desired fields differ, it is updated. If the match already has the desired
+state, no action is taken.
+
+Examples:
+  # Ensure via flags
+  vkj label ensure --title "urgent" --hex-color "#e74c3c"
+
+  # Ensure via JSON
+  vkj label ensure --json '{"title":"urgent","hex_color":"#e74c3c"}'`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		var body map[string]interface{}
+
+		if flagJSON != "" {
+			raw, err := readJSONInput(flagJSON)
+			if err != nil {
+				return renderError(output.NewAPIError("validation_error", err.Error(), nil))
+			}
+			m, convErr := jsonToMap(raw)
+			if convErr != nil {
+				return renderError(output.NewAPIError("validation_error", convErr.Error(), nil))
+			}
+			body = m
+		} else {
+			title, _ := cmd.Flags().GetString("title")
+			if title == "" {
+				return renderError(output.NewAPIError("validation_error", "--title is required", nil))
+			}
+			body = map[string]interface{}{"title": title}
+			if v, _ := cmd.Flags().GetString("description"); v != "" {
+				body["description"] = v
+			}
+			if v, _ := cmd.Flags().GetString("hex-color"); v != "" {
+				body["hex_color"] = v
+			}
+		}
+
+		title, _ := body["title"].(string)
+		if title == "" {
+			return renderError(output.NewAPIError("validation_error", "title is required in body or via --title", nil))
+		}
+
+		opts := EnsureOpts{
+			QueryFn: func() (json.RawMessage, error) {
+				raw, _, err := apiClient.Labels().List(1, 50)
+				return raw, err
+			},
+			CreateFn: func() (json.RawMessage, error) {
+				return apiClient.Labels().Create(body)
+			},
+			UpdateFn: func(id int64) (json.RawMessage, error) {
+				return apiClient.Labels().Update(id, body)
+			},
+			MatchFn: func(raw json.RawMessage) []map[string]interface{} {
+				return matchByTitle(raw, title)
+			},
+			Body: body,
+		}
+
+		result, err := runEnsure(opts)
+		if err != nil {
+			if apiErr, ok := err.(*output.APIError); ok {
+				return renderError(apiErr)
+			}
+			return renderError(output.NewAPIError("ensure_error", err.Error(), nil))
+		}
+
+		if cfg.AuditLog && !flagSkipAuditLog {
+			var resourceID interface{}
+			if m, ok := result.Data.(map[string]interface{}); ok {
+				resourceID = m["id"]
+			}
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "label.ensure",
+				ResourceID: resourceID,
+				Command:    strings.Join(os.Args, " "),
+				Before:     nil,
+				After:      result.Data,
+			})
+		}
+
+		return render(cmd, result.Data, &output.Meta{Action: result.Action})
 	},
 }

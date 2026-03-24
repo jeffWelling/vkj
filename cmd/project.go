@@ -34,6 +34,7 @@ func init() {
 	projectCmd.AddCommand(projectUpdateCmd)
 	projectCmd.AddCommand(projectDeleteCmd)
 	projectCmd.AddCommand(projectDuplicateCmd)
+	projectCmd.AddCommand(projectEnsureCmd)
 
 	// project list flags
 	projectListCmd.Flags().Int("page", 1, "Page number (1-based)")
@@ -64,6 +65,14 @@ func init() {
 
 	// project duplicate flags
 	projectDuplicateCmd.Flags().Int64("id", 0, "Project ID to duplicate (required)")
+
+	// project ensure flags
+	projectEnsureCmd.Flags().String("title", "", "Project title (required, used as identity key)")
+	projectEnsureCmd.Flags().String("description", "", "Project description")
+	projectEnsureCmd.Flags().String("identifier", "", "Short project identifier (e.g. PROJ)")
+	projectEnsureCmd.Flags().String("hex-color", "", "Project color in hex (e.g. #ff0000)")
+	projectEnsureCmd.Flags().Int64("parent-project-id", 0, "ID of the parent project")
+	projectEnsureCmd.Flags().Bool("is-archived", false, "Mark project as archived")
 }
 
 // ---------------------------------------------------------------------------
@@ -407,5 +416,110 @@ Examples:
 		}
 
 		return render(cmd, result, &output.Meta{Action: "duplicated"})
+	},
+}
+
+// ---------------------------------------------------------------------------
+// project ensure
+// ---------------------------------------------------------------------------
+
+var projectEnsureCmd = &cobra.Command{
+	Use:   "ensure",
+	Short: "Idempotent create-or-update a project",
+	Long: `Ensure a project exists with the desired state. Matches on --title.
+
+If no matching project is found, one is created. If a match is found and the
+desired fields differ, it is updated. If the match already has the desired
+state, no action is taken.
+
+Examples:
+  # Ensure via flags
+  vkj project ensure --title "Q1 Planning" --hex-color "#3498db"
+
+  # Ensure via JSON
+  vkj project ensure --json '{"title":"Q1 Planning","hex_color":"#3498db"}'`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		var body map[string]interface{}
+
+		if flagJSON != "" {
+			raw, err := readJSONInput(flagJSON)
+			if err != nil {
+				return renderError(output.NewAPIError("validation_error", err.Error(), nil))
+			}
+			m, convErr := jsonToMap(raw)
+			if convErr != nil {
+				return renderError(output.NewAPIError("validation_error", convErr.Error(), nil))
+			}
+			body = m
+		} else {
+			title, _ := cmd.Flags().GetString("title")
+			if title == "" {
+				return renderError(output.NewAPIError("validation_error", "--title is required", nil))
+			}
+			body = map[string]interface{}{"title": title}
+			if v, _ := cmd.Flags().GetString("description"); v != "" {
+				body["description"] = v
+			}
+			if v, _ := cmd.Flags().GetString("identifier"); v != "" {
+				body["identifier"] = v
+			}
+			if v, _ := cmd.Flags().GetString("hex-color"); v != "" {
+				body["hex_color"] = v
+			}
+			if v, _ := cmd.Flags().GetInt64("parent-project-id"); v != 0 {
+				body["parent_project_id"] = v
+			}
+			if cmd.Flags().Changed("is-archived") {
+				v, _ := cmd.Flags().GetBool("is-archived")
+				body["is_archived"] = v
+			}
+		}
+
+		title, _ := body["title"].(string)
+		if title == "" {
+			return renderError(output.NewAPIError("validation_error", "title is required in body or via --title", nil))
+		}
+
+		opts := EnsureOpts{
+			QueryFn: func() (json.RawMessage, error) {
+				raw, _, err := apiClient.Projects().List(1, 50)
+				return raw, err
+			},
+			CreateFn: func() (json.RawMessage, error) {
+				return apiClient.Projects().Create(body)
+			},
+			UpdateFn: func(id int64) (json.RawMessage, error) {
+				return apiClient.Projects().Update(id, body)
+			},
+			MatchFn: func(raw json.RawMessage) []map[string]interface{} {
+				return matchByTitle(raw, title)
+			},
+			Body: body,
+		}
+
+		result, err := runEnsure(opts)
+		if err != nil {
+			if apiErr, ok := err.(*output.APIError); ok {
+				return renderError(apiErr)
+			}
+			return renderError(output.NewAPIError("ensure_error", err.Error(), nil))
+		}
+
+		if cfg.AuditLog && !flagSkipAuditLog {
+			var resourceID interface{}
+			if m, ok := result.Data.(map[string]interface{}); ok {
+				resourceID = m["id"]
+			}
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "project.ensure",
+				ResourceID: resourceID,
+				Command:    strings.Join(os.Args, " "),
+				Before:     nil,
+				After:      result.Data,
+			})
+		}
+
+		return render(cmd, result.Data, &output.Meta{Action: result.Action})
 	},
 }

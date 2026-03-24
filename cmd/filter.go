@@ -33,6 +33,7 @@ func init() {
 	filterCmd.AddCommand(filterCreateCmd)
 	filterCmd.AddCommand(filterUpdateCmd)
 	filterCmd.AddCommand(filterDeleteCmd)
+	filterCmd.AddCommand(filterEnsureCmd)
 
 	// filter list flags
 	filterListCmd.Flags().Int("page", 1, "Page number (1-based)")
@@ -54,6 +55,11 @@ func init() {
 
 	// filter delete flags
 	filterDeleteCmd.Flags().Int64("id", 0, "Filter ID (required)")
+
+	// filter ensure flags
+	filterEnsureCmd.Flags().String("title", "", "Filter title (required, used as identity key)")
+	filterEnsureCmd.Flags().String("description", "", "Filter description")
+	filterEnsureCmd.Flags().String("filters", "", "Filter expression (JSON)")
 }
 
 // ---------------------------------------------------------------------------
@@ -344,5 +350,100 @@ Delete with confirmation bypassed:
 			})
 		}
 		return render(cmd, before, &output.Meta{Action: "deleted"})
+	},
+}
+
+// ---------------------------------------------------------------------------
+// filter ensure
+// ---------------------------------------------------------------------------
+
+var filterEnsureCmd = &cobra.Command{
+	Use:   "ensure",
+	Short: "Idempotent create-or-update a saved filter",
+	Long: `Ensure a saved filter exists with the desired state. Matches on --title.
+
+If no matching filter is found, one is created. If a match is found and the
+desired fields differ, it is updated. If the match already has the desired
+state, no action is taken.
+
+Examples:
+  # Ensure via flags
+  vkj filter ensure --title "Open Tasks" --filters '{"field":"done","comparator":"equals","value":"false"}'
+
+  # Ensure via JSON
+  vkj filter ensure --json '{"title":"Open Tasks","filters":{"field":"done","comparator":"equals","value":"false"}}'`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		var body map[string]interface{}
+
+		if flagJSON != "" {
+			raw, err := readJSONInput(flagJSON)
+			if err != nil {
+				return renderError(output.NewAPIError("validation_error", err.Error(), nil))
+			}
+			m, convErr := jsonToMap(raw)
+			if convErr != nil {
+				return renderError(output.NewAPIError("validation_error", convErr.Error(), nil))
+			}
+			body = m
+		} else {
+			title, _ := cmd.Flags().GetString("title")
+			if title == "" {
+				return renderError(output.NewAPIError("validation_error", "--title is required", nil))
+			}
+			body = map[string]interface{}{"title": title}
+			if v, _ := cmd.Flags().GetString("description"); v != "" {
+				body["description"] = v
+			}
+			if v, _ := cmd.Flags().GetString("filters"); v != "" {
+				body["filters"] = v
+			}
+		}
+
+		title, _ := body["title"].(string)
+		if title == "" {
+			return renderError(output.NewAPIError("validation_error", "title is required in body or via --title", nil))
+		}
+
+		opts := EnsureOpts{
+			QueryFn: func() (json.RawMessage, error) {
+				raw, _, err := apiClient.Filters().List(1, 50)
+				return raw, err
+			},
+			CreateFn: func() (json.RawMessage, error) {
+				return apiClient.Filters().Create(body)
+			},
+			UpdateFn: func(id int64) (json.RawMessage, error) {
+				return apiClient.Filters().Update(id, body)
+			},
+			MatchFn: func(raw json.RawMessage) []map[string]interface{} {
+				return matchByTitle(raw, title)
+			},
+			Body: body,
+		}
+
+		result, err := runEnsure(opts)
+		if err != nil {
+			if apiErr, ok := err.(*output.APIError); ok {
+				return renderError(apiErr)
+			}
+			return renderError(output.NewAPIError("ensure_error", err.Error(), nil))
+		}
+
+		if cfg.AuditLog && !flagSkipAuditLog {
+			var resourceID interface{}
+			if m, ok := result.Data.(map[string]interface{}); ok {
+				resourceID = m["id"]
+			}
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "filter.ensure",
+				ResourceID: resourceID,
+				Command:    strings.Join(os.Args, " "),
+				Before:     nil,
+				After:      result.Data,
+			})
+		}
+
+		return render(cmd, result.Data, &output.Meta{Action: result.Action})
 	},
 }

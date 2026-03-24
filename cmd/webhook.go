@@ -1,8 +1,9 @@
 // Package cmd — webhook subcommands for vkj.
-// Implements: vkj webhook {list,create,update,delete}
+// Implements: vkj webhook {list,create,update,delete,ensure}
 package cmd
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"time"
@@ -31,6 +32,7 @@ func init() {
 	webhookCmd.AddCommand(webhookCreateCmd)
 	webhookCmd.AddCommand(webhookUpdateCmd)
 	webhookCmd.AddCommand(webhookDeleteCmd)
+	webhookCmd.AddCommand(webhookEnsureCmd)
 
 	// webhook list flags
 	webhookListCmd.Flags().Int64("project-id", 0, "Project ID (required)")
@@ -53,6 +55,12 @@ func init() {
 	// webhook delete flags
 	webhookDeleteCmd.Flags().Int64("project-id", 0, "Project ID (required)")
 	webhookDeleteCmd.Flags().Int64("id", 0, "Webhook ID (required)")
+
+	// webhook ensure flags
+	webhookEnsureCmd.Flags().Int64("project-id", 0, "Project ID (required)")
+	webhookEnsureCmd.Flags().String("target-url", "", "Webhook target URL (required, used as identity key)")
+	webhookEnsureCmd.Flags().String("events", "", "Comma-separated list of events (e.g. task.created,task.updated)")
+	webhookEnsureCmd.Flags().String("secret", "", "Webhook secret for payload signing")
 }
 
 // ---------------------------------------------------------------------------
@@ -319,5 +327,124 @@ Delete with confirmation bypassed:
 			})
 		}
 		return render(cmd, map[string]interface{}{"project_id": projectID, "webhook_id": id}, &output.Meta{Action: "deleted"})
+	},
+}
+
+// ---------------------------------------------------------------------------
+// webhook ensure
+// ---------------------------------------------------------------------------
+
+var webhookEnsureCmd = &cobra.Command{
+	Use:   "ensure",
+	Short: "Idempotent create-or-update a webhook",
+	Long: `Ensure a webhook exists with the desired state. Matches on --project-id + --target-url.
+
+If no matching webhook is found, one is created. If a match is found and the
+desired fields differ, it is updated. If the match already has the desired
+state, no action is taken.
+
+Examples:
+  # Ensure via flags
+  vkj webhook ensure --project-id 3 --target-url "https://example.com/hook" --events "task.created"
+
+  # Ensure via JSON
+  vkj webhook ensure --project-id 3 --json '{"target_url":"https://example.com/hook","events":["task.created"]}'`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		projectID, _ := cmd.Flags().GetInt64("project-id")
+		if projectID == 0 {
+			return renderError(output.NewAPIError("validation_error", "--project-id is required and must be non-zero", nil))
+		}
+
+		var body map[string]interface{}
+
+		if flagJSON != "" {
+			raw, err := readJSONInput(flagJSON)
+			if err != nil {
+				return renderError(output.NewAPIError("validation_error", err.Error(), nil))
+			}
+			m, convErr := jsonToMap(raw)
+			if convErr != nil {
+				return renderError(output.NewAPIError("validation_error", convErr.Error(), nil))
+			}
+			body = m
+		} else {
+			targetURL, _ := cmd.Flags().GetString("target-url")
+			if targetURL == "" {
+				return renderError(output.NewAPIError("validation_error", "--target-url is required", nil))
+			}
+			body = map[string]interface{}{"target_url": targetURL}
+			if v, _ := cmd.Flags().GetString("events"); v != "" {
+				parts := strings.Split(v, ",")
+				events := make([]string, 0, len(parts))
+				for _, p := range parts {
+					p = strings.TrimSpace(p)
+					if p != "" {
+						events = append(events, p)
+					}
+				}
+				body["events"] = events
+			}
+			if v, _ := cmd.Flags().GetString("secret"); v != "" {
+				body["secret"] = v
+			}
+		}
+
+		targetURL, _ := body["target_url"].(string)
+		if targetURL == "" {
+			return renderError(output.NewAPIError("validation_error", "target_url is required in body or via --target-url", nil))
+		}
+
+		opts := EnsureOpts{
+			QueryFn: func() (json.RawMessage, error) {
+				raw, _, err := apiClient.Webhooks().List(projectID, 1, 50)
+				return raw, err
+			},
+			CreateFn: func() (json.RawMessage, error) {
+				return apiClient.Webhooks().Create(projectID, body)
+			},
+			UpdateFn: func(id int64) (json.RawMessage, error) {
+				return apiClient.Webhooks().Update(projectID, id, body)
+			},
+			MatchFn: func(raw json.RawMessage) []map[string]interface{} {
+				// List is already scoped to the project, so match on target_url only.
+				var items []map[string]interface{}
+				if err := json.Unmarshal(raw, &items); err != nil {
+					return nil
+				}
+				var matches []map[string]interface{}
+				for _, item := range items {
+					if u, ok := item["target_url"].(string); ok && u == targetURL {
+						matches = append(matches, item)
+					}
+				}
+				return matches
+			},
+			Body: body,
+		}
+
+		result, err := runEnsure(opts)
+		if err != nil {
+			if apiErr, ok := err.(*output.APIError); ok {
+				return renderError(apiErr)
+			}
+			return renderError(output.NewAPIError("ensure_error", err.Error(), nil))
+		}
+
+		if cfg.AuditLog && !flagSkipAuditLog {
+			var resourceID interface{}
+			if m, ok := result.Data.(map[string]interface{}); ok {
+				resourceID = m["id"]
+			}
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "webhook.ensure",
+				ResourceID: resourceID,
+				Command:    strings.Join(os.Args, " "),
+				Before:     nil,
+				After:      result.Data,
+			})
+		}
+
+		return render(cmd, result.Data, &output.Meta{Action: result.Action})
 	},
 }
