@@ -4,7 +4,11 @@ package cmd
 
 import (
 	"encoding/json"
+	"os"
+	"strings"
+	"time"
 
+	"github.com/jeffWelling/vkj/audit"
 	"github.com/jeffWelling/vkj/client"
 	"github.com/jeffWelling/vkj/output"
 	"github.com/spf13/cobra"
@@ -230,6 +234,20 @@ Read JSON from stdin:
 					if convErr2 != nil {
 						return renderError(output.NewAPIError("parse_error", convErr2.Error(), nil))
 					}
+					if cfg.AuditLog && !flagSkipAuditLog {
+						var resourceID interface{}
+						if m, ok := result.(map[string]interface{}); ok {
+							resourceID = m["id"]
+						}
+						_ = audit.Record(audit.BasePath(), audit.Entry{
+							Timestamp:  time.Now().UTC().Format(time.RFC3339),
+							Operation:  "task.create",
+							ResourceID: resourceID,
+							Command:    strings.Join(os.Args, " "),
+							Before:     nil,
+							After:      result,
+						})
+					}
 					results = append(results, result)
 				}
 
@@ -265,6 +283,20 @@ Read JSON from stdin:
 			result, convErr2 := responseToMap(taskRaw)
 			if convErr2 != nil {
 				return renderError(output.NewAPIError("parse_error", convErr2.Error(), nil))
+			}
+			if cfg.AuditLog && !flagSkipAuditLog {
+				var resourceID interface{}
+				if m, ok := result.(map[string]interface{}); ok {
+					resourceID = m["id"]
+				}
+				_ = audit.Record(audit.BasePath(), audit.Entry{
+					Timestamp:  time.Now().UTC().Format(time.RFC3339),
+					Operation:  "task.create",
+					ResourceID: resourceID,
+					Command:    strings.Join(os.Args, " "),
+					Before:     nil,
+					After:      result,
+				})
 			}
 			return render(cmd, result, &output.Meta{Action: "created"})
 		}
@@ -302,6 +334,20 @@ Read JSON from stdin:
 		result, convErr := responseToMap(taskRaw)
 		if convErr != nil {
 			return renderError(output.NewAPIError("parse_error", convErr.Error(), nil))
+		}
+		if cfg.AuditLog && !flagSkipAuditLog {
+			var resourceID interface{}
+			if m, ok := result.(map[string]interface{}); ok {
+				resourceID = m["id"]
+			}
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "task.create",
+				ResourceID: resourceID,
+				Command:    strings.Join(os.Args, " "),
+				Before:     nil,
+				After:      result,
+			})
 		}
 		return render(cmd, result, &output.Meta{Action: "created"})
 	},
@@ -368,6 +414,14 @@ Update via JSON (full or partial body):
 			return renderError(output.NewAPIError("validation_error", "no fields to update — provide at least one flag or --json", nil))
 		}
 
+		// Capture before-state for audit log (best-effort).
+		var before interface{}
+		if cfg.AuditLog && !flagSkipAuditLog {
+			if beforeRaw, beforeErr := apiClient.Tasks().Get(id); beforeErr == nil {
+				_ = json.Unmarshal(beforeRaw, &before)
+			}
+		}
+
 		raw, err := apiClient.Tasks().Update(id, body)
 		if err != nil {
 			return renderError(err.(*output.APIError))
@@ -375,6 +429,16 @@ Update via JSON (full or partial body):
 		result, convErr := responseToMap(raw)
 		if convErr != nil {
 			return renderError(output.NewAPIError("parse_error", convErr.Error(), nil))
+		}
+		if cfg.AuditLog && !flagSkipAuditLog {
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "task.update",
+				ResourceID: id,
+				Command:    strings.Join(os.Args, " "),
+				Before:     before,
+				After:      result,
+			})
 		}
 		return render(cmd, result, &output.Meta{Action: "updated"})
 	},
@@ -431,6 +495,16 @@ Delete with confirmation bypassed:
 		before, convErr := responseToMap(beforeRaw)
 		if convErr != nil {
 			return renderError(output.NewAPIError("parse_error", convErr.Error(), nil))
+		}
+		if cfg.AuditLog && !flagSkipAuditLog {
+			_ = audit.Record(audit.BasePath(), audit.Entry{
+				Timestamp:  time.Now().UTC().Format(time.RFC3339),
+				Operation:  "task.delete",
+				ResourceID: id,
+				Command:    strings.Join(os.Args, " "),
+				Before:     before,
+				After:      nil,
+			})
 		}
 		return render(cmd, before, &output.Meta{Action: "deleted"})
 	},

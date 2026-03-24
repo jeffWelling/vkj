@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
+	"github.com/jeffWelling/vkj/audit"
 	"github.com/jeffWelling/vkj/client"
 	"github.com/jeffWelling/vkj/config"
 	"github.com/jeffWelling/vkj/logging"
@@ -142,12 +144,17 @@ func initGlobals(cmd *cobra.Command) error {
 		return fmt.Errorf("failed to open log file: %w", err)
 	}
 
-	// 7. Skip API client setup for config subcommands (they manage creds).
+	// 7. Best-effort audit cleanup on startup (non-blocking).
+	if cfg.AuditLog {
+		go audit.Cleanup(audit.BasePath(), 90*24*time.Hour)
+	}
+
+	// 8. Skip API client setup for config subcommands (they manage creds).
 	if isConfigSubcommand(cmd) {
 		return nil
 	}
 
-	// 8. Validate that URL and token are present before touching the network.
+	// 9. Validate that URL and token are present before touching the network.
 	if cfg.ServerURL == "" {
 		return output.NewAPIError(
 			"config_missing",
@@ -163,7 +170,7 @@ func initGlobals(cmd *cobra.Command) error {
 		)
 	}
 
-	// 9. Build the API client.
+	// 10. Build the API client.
 	apiClient = client.New(cfg, logger, flagInsecure)
 
 	return nil
