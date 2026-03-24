@@ -128,7 +128,7 @@ Add from JSON:
 		}
 
 		if flagDryRun {
-			return renderError(output.NewAPIError("not_implemented", "dry-run is not yet implemented for add", nil))
+			return render(cmd, body, &output.Meta{Action: "would_add"})
 		}
 
 		shareRaw, err := apiClient.ShareTeams().Add(projectID, body)
@@ -203,6 +203,10 @@ Update via JSON:
 
 		if len(body) == 0 {
 			return renderError(output.NewAPIError("validation_error", "no fields to update — provide --right or --json", nil))
+		}
+
+		if flagDryRun {
+			return render(cmd, body, &output.Meta{Action: "would_update"})
 		}
 
 		// Capture before-state for audit log (best-effort).

@@ -114,7 +114,7 @@ Create from JSON:
 		}
 
 		if flagDryRun {
-			return renderError(output.NewAPIError("not_implemented", "dry-run is not yet implemented for create", nil))
+			return render(cmd, body, &output.Meta{Action: "would_create"})
 		}
 
 		relationRaw, err := apiClient.Relations().Create(taskID, body)

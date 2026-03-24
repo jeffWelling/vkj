@@ -134,7 +134,7 @@ Add from JSON:
 		}
 
 		if flagDryRun {
-			return renderError(output.NewAPIError("not_implemented", "dry-run is not yet implemented for add", nil))
+			return render(cmd, body, &output.Meta{Action: "would_add"})
 		}
 
 		var reactionRaw json.RawMessage

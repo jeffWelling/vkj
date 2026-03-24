@@ -126,7 +126,7 @@ Read JSON from stdin:
 		}
 
 		if flagDryRun {
-			return renderError(output.NewAPIError("not_implemented", "dry-run is not yet implemented for settings update", nil))
+			return render(cmd, body, &output.Meta{Action: "would_update"})
 		}
 
 		settingsRaw, apiErr := apiClient.Users().UpdateSettings(body)
