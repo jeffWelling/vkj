@@ -67,6 +67,10 @@ var rootCmd = &cobra.Command{
 		if name == "completion" || name == "help" {
 			return nil
 		}
+		// logout needs neither server URL nor token.
+		if name == "logout" {
+			return nil
+		}
 		return initGlobals(cmd)
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -154,7 +158,12 @@ func initGlobals(cmd *cobra.Command) error {
 		return nil
 	}
 
-	// 9. Validate that URL and token are present before touching the network.
+	// 9. login only needs the server URL, not a token — RunE handles the rest.
+	if cmd.Name() == "login" {
+		return nil
+	}
+
+	// 10. Validate that URL and token are present before touching the network.
 	if cfg.ServerURL == "" {
 		return output.NewAPIError(
 			"config_missing",
@@ -170,7 +179,7 @@ func initGlobals(cmd *cobra.Command) error {
 		)
 	}
 
-	// 10. Build the API client.
+	// 11. Build the API client.
 	apiClient = client.New(cfg, logger, flagInsecure)
 
 	return nil
