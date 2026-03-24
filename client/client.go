@@ -1,0 +1,267 @@
+// Package client provides an HTTP client for communicating with the Vikunja API.
+// All resource-specific clients (tasks, projects, etc.) build on top of this base.
+package client
+
+import (
+	"bytes"
+	"crypto/tls"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jeffWelling/vkj/config"
+	"github.com/jeffWelling/vkj/logging"
+	"github.com/jeffWelling/vkj/output"
+)
+
+// PaginationInfo holds pagination metadata extracted from Vikunja response headers.
+type PaginationInfo struct {
+	TotalPages  int
+	ResultCount int
+}
+
+// Client is the base HTTP client for the Vikunja API.
+type Client struct {
+	cfg    *config.Config
+	http   *http.Client
+	logger *logging.Logger
+}
+
+// New creates a new Client using the provided config and logger.
+// If insecure is true, TLS certificate verification is skipped.
+// The default transport is cloned to avoid mutating the global.
+func New(cfg *config.Config, logger *logging.Logger, insecure bool) *Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+
+	if insecure {
+		if transport.TLSClientConfig == nil {
+			transport.TLSClientConfig = &tls.Config{} //nolint:gosec
+		}
+		transport.TLSClientConfig.InsecureSkipVerify = true //nolint:gosec
+	}
+
+	httpClient := &http.Client{
+		Timeout:   time.Duration(cfg.Timeout) * time.Second,
+		Transport: transport,
+	}
+
+	return &Client{
+		cfg:    cfg,
+		http:   httpClient,
+		logger: logger,
+	}
+}
+
+// Get performs a GET request to path and returns the raw JSON response body.
+func (c *Client) Get(path string) (json.RawMessage, error) {
+	body, _, err := c.doFull(http.MethodGet, path, nil, nil)
+	return body, err
+}
+
+// GetWithParams performs a GET request to path with the given query parameters.
+func (c *Client) GetWithParams(path string, params url.Values) (json.RawMessage, error) {
+	body, _, err := c.doFull(http.MethodGet, path, nil, params)
+	return body, err
+}
+
+// GetWithPagination performs a GET request and also returns pagination metadata
+// extracted from the response headers.
+func (c *Client) GetWithPagination(path string, params url.Values) (json.RawMessage, *PaginationInfo, error) {
+	return c.doFull(http.MethodGet, path, nil, params)
+}
+
+// Create performs a PUT request to path with body marshalled as JSON.
+// Vikunja uses PUT for resource creation.
+func (c *Client) Create(path string, body interface{}) (json.RawMessage, error) {
+	raw, _, err := c.doFull(http.MethodPut, path, body, nil)
+	return raw, err
+}
+
+// Update performs a POST request to path with body marshalled as JSON.
+// Vikunja uses POST for resource updates.
+func (c *Client) Update(path string, body interface{}) (json.RawMessage, error) {
+	raw, _, err := c.doFull(http.MethodPost, path, body, nil)
+	return raw, err
+}
+
+// Delete performs a DELETE request to path.
+func (c *Client) Delete(path string) (json.RawMessage, error) {
+	raw, _, err := c.doFull(http.MethodDelete, path, nil, nil)
+	return raw, err
+}
+
+// doFull is the shared request handler for all HTTP methods. It builds the
+// full URL, marshals the body, sets headers, executes the request, logs
+// details, extracts pagination, and maps errors.
+func (c *Client) doFull(method, path string, body interface{}, params url.Values) (json.RawMessage, *PaginationInfo, error) {
+	// Build full URL.
+	fullURL := strings.TrimRight(c.cfg.ServerURL, "/") + path
+	if len(params) > 0 {
+		fullURL += "?" + params.Encode()
+	}
+
+	// Marshal body to JSON if provided.
+	var reqBody io.Reader
+	if body != nil {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return nil, nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to marshal request body: %s", err), nil)
+		}
+		reqBody = bytes.NewReader(data)
+	}
+
+	req, err := http.NewRequest(method, fullURL, reqBody)
+	if err != nil {
+		return nil, nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to build request: %s", err), nil)
+	}
+
+	// Set headers.
+	req.Header.Set("Authorization", "Bearer "+c.cfg.Token)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	start := time.Now()
+	resp, err := c.http.Do(req)
+	duration := time.Since(start)
+
+	if err != nil {
+		apiErr := mapNetworkError(err)
+		c.logger.Info("http request failed",
+			"method", method,
+			"path", path,
+			"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
+			"error", apiErr.Code,
+		)
+		return nil, nil, apiErr
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	c.logger.Info("http request",
+		"method", method,
+		"path", path,
+		"status", strconv.Itoa(resp.StatusCode),
+		"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
+	)
+
+	respBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, nil, output.NewAPIError("server_error", fmt.Sprintf("failed to read response body: %s", err), nil)
+	}
+
+	c.logger.Debug("http response body",
+		"method", method,
+		"path", path,
+		"body", string(respBytes),
+	)
+
+	// Extract pagination headers.
+	var pagination *PaginationInfo
+	if totalPagesStr := resp.Header.Get("x-pagination-total-pages"); totalPagesStr != "" {
+		pagination = &PaginationInfo{}
+		if v, err := strconv.Atoi(totalPagesStr); err == nil {
+			pagination.TotalPages = v
+		}
+		if resultCountStr := resp.Header.Get("x-pagination-result-count"); resultCountStr != "" {
+			if v, err := strconv.Atoi(resultCountStr); err == nil {
+				pagination.ResultCount = v
+			}
+		}
+	}
+
+	if resp.StatusCode >= 400 {
+		return nil, pagination, mapHTTPError(resp.StatusCode, respBytes)
+	}
+
+	return json.RawMessage(respBytes), pagination, nil
+}
+
+// mapHTTPError converts an HTTP status code and response body to an *output.APIError.
+func mapHTTPError(status int, body []byte) *output.APIError {
+	code := httpStatusToCode(status)
+	msg := httpStatusToMessage(status)
+
+	// Attempt to extract Vikunja's error message from the response body.
+	if len(body) > 0 {
+		var vikunjaErr struct {
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(body, &vikunjaErr); err == nil && vikunjaErr.Message != "" {
+			msg = vikunjaErr.Message
+		}
+	}
+
+	return output.NewAPIError(code, msg, nil)
+}
+
+// httpStatusToCode maps an HTTP status code to a vkj error code string.
+func httpStatusToCode(status int) string {
+	switch status {
+	case http.StatusUnauthorized:
+		return "auth_failed"
+	case http.StatusForbidden:
+		return "permission_denied"
+	case http.StatusNotFound:
+		return "not_found"
+	case http.StatusConflict:
+		return "conflict"
+	case http.StatusUnprocessableEntity:
+		return "validation_error"
+	case http.StatusTooManyRequests:
+		return "rate_limited"
+	default:
+		if status >= 500 {
+			return "server_error"
+		}
+		return "server_error"
+	}
+}
+
+// httpStatusToMessage returns a default human-readable message for a status code.
+func httpStatusToMessage(status int) string {
+	switch status {
+	case http.StatusUnauthorized:
+		return "authentication failed"
+	case http.StatusForbidden:
+		return "permission denied"
+	case http.StatusNotFound:
+		return "resource not found"
+	case http.StatusConflict:
+		return "resource conflict"
+	case http.StatusUnprocessableEntity:
+		return "validation error"
+	case http.StatusTooManyRequests:
+		return "rate limited"
+	default:
+		return fmt.Sprintf("server error (HTTP %d)", status)
+	}
+}
+
+// mapNetworkError converts a network-level error (timeout, connection refused, etc.)
+// to an *output.APIError.
+func mapNetworkError(err error) *output.APIError {
+	var urlErr *url.Error
+	if ok := asURLError(err, &urlErr); ok {
+		if urlErr.Timeout() {
+			return output.NewAPIError("timeout", "request timed out", nil)
+		}
+		// Check for connection refused in the error message.
+		if strings.Contains(err.Error(), "connection refused") {
+			return output.NewAPIError("connection_failed", "connection refused", nil)
+		}
+	}
+	return output.NewAPIError("connection_failed", fmt.Sprintf("request failed: %s", err), nil)
+}
+
+// asURLError attempts to unwrap err into a *url.Error.
+func asURLError(err error, target **url.Error) bool {
+	if ue, ok := err.(*url.Error); ok {
+		*target = ue
+		return true
+	}
+	return false
+}
