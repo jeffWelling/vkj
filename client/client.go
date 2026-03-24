@@ -95,6 +95,14 @@ func (c *Client) Delete(path string) (json.RawMessage, error) {
 	return raw, err
 }
 
+// DeleteWithBody performs a DELETE request to path with a JSON body.
+// Used for endpoints where the resource to delete is identified in the body
+// rather than the URL (e.g. task relations).
+func (c *Client) DeleteWithBody(path string, body interface{}) (json.RawMessage, error) {
+	raw, _, err := c.doFull(http.MethodDelete, path, body, nil)
+	return raw, err
+}
+
 // doFull is the shared request handler for all HTTP methods. It builds the
 // full URL, marshals the body, sets headers, executes the request, logs
 // details, extracts pagination, and maps errors.
