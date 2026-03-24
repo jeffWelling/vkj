@@ -8,8 +8,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -101,6 +104,127 @@ func (c *Client) Delete(path string) (json.RawMessage, error) {
 func (c *Client) DeleteWithBody(path string, body interface{}) (json.RawMessage, error) {
 	raw, _, err := c.doFull(http.MethodDelete, path, body, nil)
 	return raw, err
+}
+
+// UploadFile sends a multipart/form-data PUT request to path, attaching the
+// file at filePath as the "files" form field (Vikunja's expected field name).
+// Returns the raw JSON response body or a mapped error.
+func (c *Client) UploadFile(path string, filePath string) (json.RawMessage, error) {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to open file: %s", err), nil)
+	}
+	defer f.Close() //nolint:errcheck
+
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+
+	fw, err := mw.CreateFormFile("files", filepath.Base(filePath))
+	if err != nil {
+		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to create form file: %s", err), nil)
+	}
+	if _, err := io.Copy(fw, f); err != nil {
+		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to copy file data: %s", err), nil)
+	}
+	if err := mw.Close(); err != nil {
+		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to close multipart writer: %s", err), nil)
+	}
+
+	fullURL := strings.TrimRight(c.cfg.ServerURL, "/") + path
+
+	req, err := http.NewRequest(http.MethodPut, fullURL, &buf)
+	if err != nil {
+		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to build request: %s", err), nil)
+	}
+	req.Header.Set("Authorization", "Bearer "+c.cfg.Token)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+
+	start := time.Now()
+	resp, err := c.http.Do(req)
+	duration := time.Since(start)
+
+	if err != nil {
+		apiErr := mapNetworkError(err)
+		c.logger.Info("http request failed",
+			"method", http.MethodPut,
+			"path", path,
+			"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
+			"error", apiErr.Code,
+		)
+		return nil, apiErr
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	c.logger.Info("http request",
+		"method", http.MethodPut,
+		"path", path,
+		"status", strconv.Itoa(resp.StatusCode),
+		"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
+	)
+
+	respBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, output.NewAPIError("server_error", fmt.Sprintf("failed to read response body: %s", err), nil)
+	}
+
+	if resp.StatusCode >= 400 {
+		return nil, mapHTTPError(resp.StatusCode, respBytes)
+	}
+
+	return json.RawMessage(respBytes), nil
+}
+
+// DownloadFile sends a GET request to urlPath with auth headers and writes the
+// response body to the file at outputPath. Returns an error if the status is
+// >= 400 or if the file cannot be created or written.
+func (c *Client) DownloadFile(urlPath string, outputPath string) error {
+	fullURL := strings.TrimRight(c.cfg.ServerURL, "/") + urlPath
+
+	req, err := http.NewRequest(http.MethodGet, fullURL, nil)
+	if err != nil {
+		return output.NewAPIError("validation_error", fmt.Sprintf("failed to build request: %s", err), nil)
+	}
+	req.Header.Set("Authorization", "Bearer "+c.cfg.Token)
+
+	start := time.Now()
+	resp, err := c.http.Do(req)
+	duration := time.Since(start)
+
+	if err != nil {
+		apiErr := mapNetworkError(err)
+		c.logger.Info("http request failed",
+			"method", http.MethodGet,
+			"path", urlPath,
+			"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
+			"error", apiErr.Code,
+		)
+		return apiErr
+	}
+	defer resp.Body.Close() //nolint:errcheck
+
+	c.logger.Info("http request",
+		"method", http.MethodGet,
+		"path", urlPath,
+		"status", strconv.Itoa(resp.StatusCode),
+		"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
+	)
+
+	if resp.StatusCode >= 400 {
+		body, _ := io.ReadAll(resp.Body)
+		return mapHTTPError(resp.StatusCode, body)
+	}
+
+	out, err := os.Create(outputPath)
+	if err != nil {
+		return output.NewAPIError("validation_error", fmt.Sprintf("failed to create output file: %s", err), nil)
+	}
+	defer out.Close() //nolint:errcheck
+
+	if _, err := io.Copy(out, resp.Body); err != nil {
+		return output.NewAPIError("server_error", fmt.Sprintf("failed to write response to file: %s", err), nil)
+	}
+
+	return nil
 }
 
 // doFull is the shared request handler for all HTTP methods. It builds the
