@@ -6,7 +6,7 @@ LDFLAGS=-ldflags "-X github.com/jeffWelling/vkj/version.Version=$(VERSION) \
 	-X github.com/jeffWelling/vkj/version.GitCommit=$(GIT_COMMIT) \
 	-X github.com/jeffWelling/vkj/version.BuildDate=$(BUILD_DATE)"
 
-.PHONY: build test test-integration lint clean version-bump release install
+.PHONY: build test test-integration lint clean version-bump release install test-setup test-teardown
 
 build:
 	go build $(LDFLAGS) -o $(BINARY) .
@@ -41,3 +41,9 @@ release: version-bump build
 
 install: build
 	cp $(BINARY) $(GOPATH)/bin/
+
+test-setup:
+	bash testdata/setup.sh
+
+test-teardown:
+	podman-compose -f testdata/docker-compose.yml down -v
