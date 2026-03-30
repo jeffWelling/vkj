@@ -58,7 +58,12 @@ func init() {
 var migrationTodoistCmd = &cobra.Command{
 	Use:   "todoist",
 	Short: "Migrate from Todoist",
-	RunE:  func(cmd *cobra.Command, args []string) error { return cmd.Help() },
+	Long: `Import tasks and projects from Todoist into Vikunja.
+
+Subcommands:
+  status   Check if a migration is in progress
+  migrate  Start the import (requires OAuth code via --json)`,
+	RunE: func(cmd *cobra.Command, args []string) error { return cmd.Help() },
 }
 
 var migrationTodoistStatusCmd = &cobra.Command{
@@ -112,7 +117,12 @@ Provide OAuth code or other required parameters via --json:
 var migrationTrelloCmd = &cobra.Command{
 	Use:   "trello",
 	Short: "Migrate from Trello",
-	RunE:  func(cmd *cobra.Command, args []string) error { return cmd.Help() },
+	Long: `Import boards and cards from Trello into Vikunja.
+
+Subcommands:
+  status   Check if a migration is in progress
+  migrate  Start the import (requires OAuth code via --json)`,
+	RunE: func(cmd *cobra.Command, args []string) error { return cmd.Help() },
 }
 
 var migrationTrelloStatusCmd = &cobra.Command{
@@ -166,7 +176,12 @@ Provide required parameters via --json:
 var migrationTickTickCmd = &cobra.Command{
 	Use:   "ticktick",
 	Short: "Migrate from TickTick",
-	RunE:  func(cmd *cobra.Command, args []string) error { return cmd.Help() },
+	Long: `Import tasks from TickTick into Vikunja via CSV export.
+
+Subcommands:
+  status   Check if a migration is in progress
+  migrate  Start the import (requires --file with path to CSV export)`,
+	RunE: func(cmd *cobra.Command, args []string) error { return cmd.Help() },
 }
 
 var migrationTickTickStatusCmd = &cobra.Command{
@@ -220,7 +235,12 @@ Example:
 var migrationVikunjaFileCmd = &cobra.Command{
 	Use:   "vikunja-file",
 	Short: "Migrate from a Vikunja export file",
-	RunE:  func(cmd *cobra.Command, args []string) error { return cmd.Help() },
+	Long: `Import data from a Vikunja JSON/ZIP export file into this instance.
+
+Subcommands:
+  status   Check if a migration is in progress
+  migrate  Start the import (requires --file with path to export)`,
+	RunE: func(cmd *cobra.Command, args []string) error { return cmd.Help() },
 }
 
 var migrationVikunjaFileStatusCmd = &cobra.Command{
@@ -274,7 +294,12 @@ Example:
 var migrationMicrosoftTodoCmd = &cobra.Command{
 	Use:   "microsoft-todo",
 	Short: "Migrate from Microsoft To Do",
-	RunE:  func(cmd *cobra.Command, args []string) error { return cmd.Help() },
+	Long: `Import tasks and lists from Microsoft To Do into Vikunja.
+
+Subcommands:
+  status   Check if a migration is in progress
+  migrate  Start the import (requires OAuth code via --json)`,
+	RunE: func(cmd *cobra.Command, args []string) error { return cmd.Help() },
 }
 
 var migrationMicrosoftTodoStatusCmd = &cobra.Command{
