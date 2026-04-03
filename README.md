@@ -1,5 +1,9 @@
 # vkj
 
+[![Go Report Card](https://goreportcard.com/badge/github.com/jeffWelling/vkj)](https://goreportcard.com/report/github.com/jeffWelling/vkj)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/jeffWelling/vkj)](https://github.com/jeffWelling/vkj/releases/latest)
+
 A CLI client for [Vikunja](https://vikunja.io) task management, designed primarily for AI agent consumption and secondarily for human use. Covers 22 resource groups with 100+ subcommands.
 
 All output uses a structured JSON envelope by default, with deterministic exit codes, so agents can parse results without guessing. Humans can switch to `--output table` or `--output text` when working interactively.
@@ -181,6 +185,7 @@ Errors use the same structure with `success: false`:
 | `view` | `list`, `get`, `create`, `update`, `delete` | Project views (list, kanban, table, gantt) |
 | `bucket` | `list`, `create`, `update`, `delete`, `ensure` | Kanban buckets within views |
 | `filter` | `list`, `get`, `create`, `update`, `delete`, `ensure` | Saved filter presets |
+| `attachment` | `list`, `upload`, `download`, `delete` | Task file attachments |
 
 ### Collaboration
 
@@ -192,6 +197,7 @@ Errors use the same structure with `success: false`:
 | `share-user` | `list`, `add`, `update`, `remove` | Per-user project sharing |
 | `share-team` | `list`, `add`, `update`, `remove` | Per-team project sharing |
 | `reaction` | `list`, `add`, `remove` | Emoji reactions on tasks/comments |
+| `webhook` | `list`, `create`, `update`, `delete`, `ensure` | Project webhooks |
 | `relation` | `create`, `delete` | Task-to-task relations |
 | `subscription` | `subscribe`, `unsubscribe` | Subscribe to projects/tasks |
 | `notification` | `list`, `mark-read` | User notifications |

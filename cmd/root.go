@@ -167,14 +167,14 @@ func initGlobals(cmd *cobra.Command) error {
 	if cfg.ServerURL == "" {
 		return output.NewAPIError(
 			"config_missing",
-			"server URL is not configured — set it with: vkj config set url <URL>",
+			"server URL is not configured — set VIKUNJA_URL or run: vkj config init --url <URL> --token <TOKEN>",
 			nil,
 		)
 	}
 	if cfg.Token == "" {
 		return output.NewAPIError(
 			"config_missing",
-			"API token is not configured — set it with: vkj config set token <TOKEN>",
+			"API token is not configured — set VIKUNJA_TOKEN or run: vkj config init --url <URL> --token <TOKEN>",
 			nil,
 		)
 	}

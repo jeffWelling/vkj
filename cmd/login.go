@@ -39,7 +39,7 @@ Examples:
 		// login requires server URL but NOT a pre-existing token.
 		if cfg.ServerURL == "" {
 			return renderError(output.NewAPIError("config_missing",
-				"server URL is not configured — set it with: vkj config set url <URL>", nil))
+				"server URL is not configured — set VIKUNJA_URL or run: vkj config init --url <URL>", nil))
 		}
 
 		// Build a minimal client with an empty token (the login endpoint is public).
