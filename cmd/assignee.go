@@ -19,13 +19,14 @@ import (
 var assigneeCmd = &cobra.Command{
 	Use:   "assignee",
 	Short: "Manage task assignees",
-	Long:  "List, add, and remove user assignees on tasks in Vikunja.",
+	Long:  "Assignees are users responsible for completing a task.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	assigneeCmd.GroupID = "core"
 	rootCmd.AddCommand(assigneeCmd)
 	assigneeCmd.AddCommand(assigneeListCmd)
 	assigneeCmd.AddCommand(assigneeAddCmd)

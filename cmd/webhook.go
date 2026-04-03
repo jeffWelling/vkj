@@ -20,13 +20,15 @@ import (
 var webhookCmd = &cobra.Command{
 	Use:   "webhook",
 	Short: "Manage project webhooks",
-	Long:  "Create, list, update, and delete webhooks for Vikunja projects.",
+	Long: `Webhooks send HTTP notifications to external URLs when events occur
+in a project (task created, updated, etc.).`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	webhookCmd.GroupID = "collab"
 	rootCmd.AddCommand(webhookCmd)
 	webhookCmd.AddCommand(webhookListCmd)
 	webhookCmd.AddCommand(webhookCreateCmd)
@@ -41,7 +43,7 @@ func init() {
 
 	// webhook create flags
 	webhookCreateCmd.Flags().Int64("project-id", 0, "Project ID (required)")
-	webhookCreateCmd.Flags().String("target-url", "", "Webhook target URL")
+	webhookCreateCmd.Flags().String("target-url", "", "Webhook target URL (required)")
 	webhookCreateCmd.Flags().String("events", "", "Comma-separated list of events (e.g. task.created,task.updated)")
 	webhookCreateCmd.Flags().String("secret", "", "Webhook secret for payload signing")
 

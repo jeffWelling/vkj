@@ -20,13 +20,14 @@ import (
 var filterCmd = &cobra.Command{
 	Use:   "filter",
 	Short: "Manage saved filters",
-	Long:  "Create, read, update, and delete saved filters in Vikunja.",
+	Long: `Saved filters are reusable query definitions that can be accessed like projects.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	filterCmd.GroupID = "core"
 	rootCmd.AddCommand(filterCmd)
 	filterCmd.AddCommand(filterListCmd)
 	filterCmd.AddCommand(filterGetCmd)
@@ -43,7 +44,7 @@ func init() {
 	filterGetCmd.Flags().Int64("id", 0, "Filter ID (required)")
 
 	// filter create flags
-	filterCreateCmd.Flags().String("title", "", "Filter title")
+	filterCreateCmd.Flags().String("title", "", "Filter title (required)")
 	filterCreateCmd.Flags().String("description", "", "Filter description")
 	filterCreateCmd.Flags().String("filters", "", "Filter expression (JSON)")
 

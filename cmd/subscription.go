@@ -19,13 +19,15 @@ import (
 var subscriptionCmd = &cobra.Command{
 	Use:   "subscription",
 	Short: "Manage subscriptions",
-	Long:  "Subscribe to or unsubscribe from entities (projects, tasks) in Vikunja.",
+	Long: `Subscriptions control which entities (projects, tasks) generate
+notifications for you.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	subscriptionCmd.GroupID = "collab"
 	rootCmd.AddCommand(subscriptionCmd)
 	subscriptionCmd.AddCommand(subscriptionSubscribeCmd)
 	subscriptionCmd.AddCommand(subscriptionUnsubscribeCmd)

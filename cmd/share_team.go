@@ -20,13 +20,14 @@ import (
 var shareTeamCmd = &cobra.Command{
 	Use:   "share-team",
 	Short: "Manage project team sharing",
-	Long:  "List, add, update, and remove team access to projects in Vikunja.",
+	Long:  "Team shares grant an entire team access to a project.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	shareTeamCmd.GroupID = "collab"
 	rootCmd.AddCommand(shareTeamCmd)
 	shareTeamCmd.AddCommand(shareTeamListCmd)
 	shareTeamCmd.AddCommand(shareTeamAddCmd)
@@ -38,7 +39,7 @@ func init() {
 
 	// share-team add flags
 	shareTeamAddCmd.Flags().Int64("project-id", 0, "Project ID (required)")
-	shareTeamAddCmd.Flags().Int64("team-id", 0, "Team ID to grant access")
+	shareTeamAddCmd.Flags().Int64("team-id", 0, "Team ID to grant access (required)")
 	shareTeamAddCmd.Flags().Int("right", 0, "Access right: 0=read, 1=read+write, 2=admin")
 
 	// share-team update flags

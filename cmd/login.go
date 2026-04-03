@@ -78,6 +78,7 @@ Examples:
 }
 
 func init() {
+	loginCmd.GroupID = "system"
 	rootCmd.AddCommand(loginCmd)
 	loginCmd.Flags().String("username", "", "Vikunja username (required)")
 	loginCmd.Flags().String("password", "", "Vikunja password (required)")
@@ -102,5 +103,6 @@ Example:
 }
 
 func init() {
+	logoutCmd.GroupID = "system"
 	rootCmd.AddCommand(logoutCmd)
 }

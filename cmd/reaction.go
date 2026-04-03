@@ -20,13 +20,14 @@ import (
 var reactionCmd = &cobra.Command{
 	Use:   "reaction",
 	Short: "Manage emoji reactions on tasks and comments",
-	Long:  "List, add, and remove emoji reactions on tasks and task comments in Vikunja.",
+	Long:  "Reactions are emoji responses on tasks or comments.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	reactionCmd.GroupID = "collab"
 	rootCmd.AddCommand(reactionCmd)
 	reactionCmd.AddCommand(reactionListCmd)
 	reactionCmd.AddCommand(reactionAddCmd)

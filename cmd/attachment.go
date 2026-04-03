@@ -19,13 +19,14 @@ import (
 var attachmentCmd = &cobra.Command{
 	Use:   "attachment",
 	Short: "Manage task attachments",
-	Long:  "List, upload, download, and delete file attachments on tasks in Vikunja.",
+	Long:  "Attachments are files uploaded to tasks.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	attachmentCmd.GroupID = "core"
 	rootCmd.AddCommand(attachmentCmd)
 	attachmentCmd.AddCommand(attachmentListCmd)
 	attachmentCmd.AddCommand(attachmentUploadCmd)

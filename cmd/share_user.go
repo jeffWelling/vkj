@@ -20,13 +20,14 @@ import (
 var shareUserCmd = &cobra.Command{
 	Use:   "share-user",
 	Short: "Manage project user sharing",
-	Long:  "List, add, update, and remove user access to projects in Vikunja.",
+	Long:  "User shares grant individual users direct access to a project.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	shareUserCmd.GroupID = "collab"
 	rootCmd.AddCommand(shareUserCmd)
 	shareUserCmd.AddCommand(shareUserListCmd)
 	shareUserCmd.AddCommand(shareUserAddCmd)
@@ -38,7 +39,7 @@ func init() {
 
 	// share-user add flags
 	shareUserAddCmd.Flags().Int64("project-id", 0, "Project ID (required)")
-	shareUserAddCmd.Flags().Int64("user-id", 0, "User ID to grant access")
+	shareUserAddCmd.Flags().Int64("user-id", 0, "User ID to grant access (required)")
 	shareUserAddCmd.Flags().Int("right", 0, "Access right: 0=read, 1=read+write, 2=admin")
 
 	// share-user update flags

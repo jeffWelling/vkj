@@ -26,6 +26,7 @@ var configCmd = &cobra.Command{
 }
 
 func init() {
+	configCmd.GroupID = "system"
 	rootCmd.AddCommand(configCmd)
 	configCmd.AddCommand(configInitCmd)
 	configCmd.AddCommand(configShowCmd)
@@ -109,7 +110,7 @@ var configShowCmd = &cobra.Command{
 	Long: `Display the resolved configuration (after env/flag merging) as JSON.
 The token is masked for safety.
 
-Example:
+Examples:
   vkj config show
   vkj config show --url https://other.example.com`,
 	RunE: func(cmd *cobra.Command, args []string) error {

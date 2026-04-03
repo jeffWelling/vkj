@@ -14,13 +14,15 @@ import (
 var notificationCmd = &cobra.Command{
 	Use:   "notification",
 	Short: "Manage notifications",
-	Long:  "List and mark notifications as read in Vikunja.",
+	Long: `Notifications are server-generated alerts about changes to tasks and
+projects you're subscribed to.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	notificationCmd.GroupID = "collab"
 	rootCmd.AddCommand(notificationCmd)
 	notificationCmd.AddCommand(notificationListCmd)
 	notificationCmd.AddCommand(notificationMarkReadCmd)

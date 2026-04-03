@@ -20,13 +20,14 @@ import (
 var commentCmd = &cobra.Command{
 	Use:   "comment",
 	Short: "Manage task comments",
-	Long:  "Create, read, update, and delete comments on tasks in Vikunja.",
+	Long:  "Comments are threaded discussions attached to tasks.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	commentCmd.GroupID = "core"
 	rootCmd.AddCommand(commentCmd)
 	commentCmd.AddCommand(commentListCmd)
 	commentCmd.AddCommand(commentGetCmd)
@@ -45,7 +46,7 @@ func init() {
 
 	// comment create flags
 	commentCreateCmd.Flags().Int64("task-id", 0, "Task ID (required)")
-	commentCreateCmd.Flags().String("comment", "", "Comment text")
+	commentCreateCmd.Flags().String("comment", "", "Comment text (required)")
 
 	// comment update flags
 	commentUpdateCmd.Flags().Int64("task-id", 0, "Task ID (required)")

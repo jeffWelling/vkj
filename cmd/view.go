@@ -20,13 +20,15 @@ import (
 var viewCmd = &cobra.Command{
 	Use:   "view",
 	Short: "Manage project views",
-	Long:  "Create, read, update, and delete views within a Vikunja project.",
+	Long: `Views control how tasks are displayed within a project. Vikunja supports
+list, kanban, table, and gantt views, each with their own filter and sort settings.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	viewCmd.GroupID = "core"
 	rootCmd.AddCommand(viewCmd)
 	viewCmd.AddCommand(viewListCmd)
 	viewCmd.AddCommand(viewGetCmd)
@@ -45,7 +47,7 @@ func init() {
 
 	// view create flags
 	viewCreateCmd.Flags().Int64("project-id", 0, "Project ID (required)")
-	viewCreateCmd.Flags().String("title", "", "View title")
+	viewCreateCmd.Flags().String("title", "", "View title (required)")
 	viewCreateCmd.Flags().String("view-kind", "", "View kind: list, kanban, table, gantt")
 	viewCreateCmd.Flags().String("filter", "", "Filter expression for the view")
 

@@ -26,6 +26,7 @@ var serverCmd = &cobra.Command{
 }
 
 func init() {
+	serverCmd.GroupID = "system"
 	rootCmd.AddCommand(serverCmd)
 	serverCmd.AddCommand(serverInfoCmd)
 	serverCmd.AddCommand(serverVersionCmd)

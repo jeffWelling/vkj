@@ -20,13 +20,15 @@ import (
 var labelCmd = &cobra.Command{
 	Use:   "label",
 	Short: "Manage labels",
-	Long:  "Create, read, update, and delete labels in Vikunja.",
+	Long: `Labels are colored tags that can be attached to tasks for categorization.
+They are global — a label created by a user can be applied to tasks across any project.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	labelCmd.GroupID = "core"
 	rootCmd.AddCommand(labelCmd)
 	labelCmd.AddCommand(labelListCmd)
 	labelCmd.AddCommand(labelGetCmd)
@@ -43,7 +45,7 @@ func init() {
 	labelGetCmd.Flags().Int64("id", 0, "Label ID (required)")
 
 	// label create flags
-	labelCreateCmd.Flags().String("title", "", "Label title")
+	labelCreateCmd.Flags().String("title", "", "Label title (required)")
 	labelCreateCmd.Flags().String("description", "", "Label description")
 	labelCreateCmd.Flags().String("hex-color", "", "Label color in hex (e.g. #ff0000)")
 

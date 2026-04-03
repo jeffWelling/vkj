@@ -34,13 +34,15 @@ var validRelationKinds = map[string]bool{
 var relationCmd = &cobra.Command{
 	Use:   "relation",
 	Short: "Manage task relations",
-	Long:  "Create and delete relations between tasks in Vikunja.",
+	Long: `Relations define connections between tasks: subtask/parent, blocking/blocked-by,
+related, duplicate, precedes/follows, copied-from/to.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	relationCmd.GroupID = "core"
 	rootCmd.AddCommand(relationCmd)
 	relationCmd.AddCommand(relationCreateCmd)
 	relationCmd.AddCommand(relationDeleteCmd)
@@ -53,7 +55,7 @@ func init() {
 	// relation delete flags
 	relationDeleteCmd.Flags().Int64("task-id", 0, "Task ID (required)")
 	relationDeleteCmd.Flags().Int64("other-task-id", 0, "ID of the related task (required)")
-	relationDeleteCmd.Flags().String("relation-kind", "", "Kind of relation (required)")
+	relationDeleteCmd.Flags().String("relation-kind", "", "Kind of relation (required): subtask, parenttask, related, duplicateof, duplicates, blocking, blockedby, precedes, follows, copiedfrom, copiedto")
 }
 
 // ---------------------------------------------------------------------------

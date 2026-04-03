@@ -41,5 +41,6 @@ Fish:
 }
 
 func init() {
+	completionCmd.GroupID = "system"
 	rootCmd.AddCommand(completionCmd)
 }

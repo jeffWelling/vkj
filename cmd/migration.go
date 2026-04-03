@@ -21,6 +21,7 @@ var migrationCmd = &cobra.Command{
 }
 
 func init() {
+	migrationCmd.GroupID = "system"
 	rootCmd.AddCommand(migrationCmd)
 
 	// todoist subcommands

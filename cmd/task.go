@@ -21,13 +21,16 @@ import (
 var taskCmd = &cobra.Command{
 	Use:   "task",
 	Short: "Manage tasks",
-	Long:  "Create, read, update, and delete tasks in Vikunja.",
+	Long: `Tasks are the primary work items in Vikunja, belonging to projects.
+They support priorities (0-5), due dates, assignees, labels, relations,
+comments, and attachments.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	taskCmd.GroupID = "core"
 	rootCmd.AddCommand(taskCmd)
 	taskCmd.AddCommand(taskListCmd)
 	taskCmd.AddCommand(taskGetCmd)
@@ -49,8 +52,8 @@ func init() {
 	taskGetCmd.Flags().Int64("id", 0, "Task ID (required)")
 
 	// task create flags
-	taskCreateCmd.Flags().Int64("project-id", 0, "Project to create the task in")
-	taskCreateCmd.Flags().String("title", "", "Task title")
+	taskCreateCmd.Flags().Int64("project-id", 0, "Project to create the task in (required)")
+	taskCreateCmd.Flags().String("title", "", "Task title (required)")
 	taskCreateCmd.Flags().String("description", "", "Task description")
 	taskCreateCmd.Flags().Int("priority", 0, "Task priority (0–5)")
 	taskCreateCmd.Flags().String("due-date", "", "Due date in RFC3339 format")
@@ -197,7 +200,11 @@ Bulk create from JSON array:
   vkj task create --json '[{"title":"Task A","project_id":3},{"title":"Task B","project_id":3}]'
 
 Read JSON from stdin:
-  echo '{"title":"Stdin task","project_id":3}' | vkj task create --json -`,
+  echo '{"title":"Stdin task","project_id":3}' | vkj task create --json -
+
+See also:
+  vkj task ensure    Create-or-update with idempotent matching
+  vkj task update    Modify an existing task`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		projectID, _ := cmd.Flags().GetInt64("project-id")
 
@@ -469,7 +476,10 @@ Dry run (shows what would be deleted without acting):
   vkj task delete --id 42 --dry-run
 
 Delete with confirmation bypassed:
-  vkj task delete --id 42 --confirm`,
+  vkj task delete --id 42 --confirm
+
+See also:
+  vkj task update    Mark done with --done true instead of deleting`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		id, _ := cmd.Flags().GetInt64("id")
 		if id == 0 {
@@ -540,7 +550,11 @@ Examples:
   vkj task ensure --project-id 3 --title "Write tests" --priority 2
 
   # Ensure via JSON
-  vkj task ensure --project-id 3 --json '{"title":"Write tests","priority":2}'`,
+  vkj task ensure --project-id 3 --json '{"title":"Write tests","priority":2}'
+
+See also:
+  vkj task create    Create a new task (non-idempotent)
+  vkj task update    Modify an existing task by ID`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		projectID, _ := cmd.Flags().GetInt64("project-id")
 

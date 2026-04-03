@@ -19,13 +19,15 @@ import (
 var userCmd = &cobra.Command{
 	Use:   "user",
 	Short: "Manage users",
-	Long:  "Retrieve and update Vikunja user information.",
+	Long: `User commands retrieve and update your Vikunja profile and settings.
+The settings subcommand requires JWT authentication (use 'vkj login' first).`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	userCmd.GroupID = "system"
 	rootCmd.AddCommand(userCmd)
 	userCmd.AddCommand(userGetCmd)
 	userCmd.AddCommand(userSearchCmd)

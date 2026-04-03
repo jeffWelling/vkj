@@ -20,13 +20,15 @@ import (
 var projectCmd = &cobra.Command{
 	Use:   "project",
 	Short: "Manage projects",
-	Long:  "Create, read, update, delete, and duplicate projects in Vikunja.",
+	Long: `Projects are containers for tasks in Vikunja. They support multiple views
+(list, kanban, table, gantt), team/user sharing, and webhooks.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	projectCmd.GroupID = "core"
 	rootCmd.AddCommand(projectCmd)
 	projectCmd.AddCommand(projectListCmd)
 	projectCmd.AddCommand(projectGetCmd)
@@ -44,7 +46,7 @@ func init() {
 	projectGetCmd.Flags().Int64("id", 0, "Project ID (required)")
 
 	// project create flags
-	projectCreateCmd.Flags().String("title", "", "Project title")
+	projectCreateCmd.Flags().String("title", "", "Project title (required)")
 	projectCreateCmd.Flags().String("description", "", "Project description")
 	projectCreateCmd.Flags().String("identifier", "", "Short project identifier (e.g. PROJ)")
 	projectCreateCmd.Flags().String("hex-color", "", "Project color in hex (e.g. #ff0000)")
@@ -162,7 +164,11 @@ Create from JSON:
   vkj project create --json '{"title":"Q1 Planning","hex_color":"#3498db"}'
 
 Read JSON from stdin:
-  echo '{"title":"Q1 Planning"}' | vkj project create --json -`,
+  echo '{"title":"Q1 Planning"}' | vkj project create --json -
+
+See also:
+  vkj project ensure      Create-or-update with idempotent matching
+  vkj project duplicate   Copy an existing project with its tasks`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		var body map[string]interface{}
 

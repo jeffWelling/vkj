@@ -19,13 +19,15 @@ import (
 var tokenCmd = &cobra.Command{
 	Use:   "token",
 	Short: "Manage API tokens",
-	Long:  "List, create, and delete Vikunja API tokens.",
+	Long: `API tokens provide programmatic access to Vikunja without username/password
+credentials. Tokens have scoped permissions and expiration dates.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	tokenCmd.GroupID = "system"
 	rootCmd.AddCommand(tokenCmd)
 	tokenCmd.AddCommand(tokenListCmd)
 	tokenCmd.AddCommand(tokenCreateCmd)

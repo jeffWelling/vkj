@@ -20,13 +20,14 @@ import (
 var teamCmd = &cobra.Command{
 	Use:   "team",
 	Short: "Manage teams",
-	Long:  "Create, read, update, delete teams and manage team membership in Vikunja.",
+	Long: `Teams are groups of users that can be granted collective access to projects.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	teamCmd.GroupID = "collab"
 	rootCmd.AddCommand(teamCmd)
 	teamCmd.AddCommand(teamListCmd)
 	teamCmd.AddCommand(teamGetCmd)
@@ -44,7 +45,7 @@ func init() {
 	teamGetCmd.Flags().Int64("id", 0, "Team ID (required)")
 
 	// team create flags
-	teamCreateCmd.Flags().String("name", "", "Team name")
+	teamCreateCmd.Flags().String("name", "", "Team name (required)")
 	teamCreateCmd.Flags().String("description", "", "Team description")
 
 	// team update flags

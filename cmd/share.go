@@ -20,13 +20,15 @@ import (
 var shareCmd = &cobra.Command{
 	Use:   "share",
 	Short: "Manage project link shares",
-	Long:  "Create, read, update, and delete link shares for projects in Vikunja.",
+	Long: `Link shares create public URLs for accessing projects with configurable
+permission levels (read, read+write, admin).`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	shareCmd.GroupID = "collab"
 	rootCmd.AddCommand(shareCmd)
 	shareCmd.AddCommand(shareListCmd)
 	shareCmd.AddCommand(shareGetCmd)

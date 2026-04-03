@@ -20,13 +20,15 @@ import (
 var bucketCmd = &cobra.Command{
 	Use:   "bucket",
 	Short: "Manage kanban buckets",
-	Long:  "Create, read, update, and delete kanban buckets within a Vikunja project view.",
+	Long: `Buckets are columns in kanban views. Tasks are organized into buckets
+which can have task limits (WIP limits).`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},
 }
 
 func init() {
+	bucketCmd.GroupID = "core"
 	rootCmd.AddCommand(bucketCmd)
 	bucketCmd.AddCommand(bucketListCmd)
 	bucketCmd.AddCommand(bucketCreateCmd)
@@ -43,7 +45,7 @@ func init() {
 	// bucket create flags
 	bucketCreateCmd.Flags().Int64("project-id", 0, "Project ID (required)")
 	bucketCreateCmd.Flags().Int64("view-id", 0, "View ID (required)")
-	bucketCreateCmd.Flags().String("title", "", "Bucket title")
+	bucketCreateCmd.Flags().String("title", "", "Bucket title (required)")
 	bucketCreateCmd.Flags().Int("limit", 0, "Task limit for this bucket (0 = unlimited)")
 
 	// bucket update flags

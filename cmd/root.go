@@ -57,8 +57,17 @@ var (
 // ---------------------------------------------------------------------------
 
 var rootCmd = &cobra.Command{
-	Use:           "vkj",
-	Short:         "AI-friendly CLI client for Vikunja task management",
+	Use:   "vkj",
+	Short: "AI-friendly CLI client for Vikunja task management",
+	Long: `vkj is a fully-featured CLI client for Vikunja task management,
+designed primarily for AI agent consumption. All output is structured JSON
+by default with consistent success/error envelopes and semantic exit codes.
+
+Use --output table for human-readable output.
+Use 'vkj server schema' to discover all available commands and flags.
+Use 'vkj <command> --help' for detailed usage of any command.
+
+For more information, visit: https://github.com/jeffWelling/vkj`,
 	SilenceUsage:  true,
 	SilenceErrors: true,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
@@ -80,6 +89,12 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
+	rootCmd.AddGroup(
+		&cobra.Group{ID: "core", Title: "Core Resources:"},
+		&cobra.Group{ID: "collab", Title: "Collaboration:"},
+		&cobra.Group{ID: "system", Title: "System & Config:"},
+	)
+
 	pf := rootCmd.PersistentFlags()
 
 	pf.StringVarP(&flagOutput, "output", "o", "", "Output format: json, table, text (default: json)")
