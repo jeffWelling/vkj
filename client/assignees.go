@@ -22,7 +22,7 @@ func (ac *AssigneesClient) List(taskID int64) (json.RawMessage, error) {
 }
 
 // Add assigns a user to a task.
-// Vikunja uses PUT for addition: PUT /api/v1/tasks/{taskID}/assignees.
+// Corresponds to POST /api/v1/tasks/{taskID}/assignees.
 func (ac *AssigneesClient) Add(taskID int64, body interface{}) (json.RawMessage, error) {
 	return ac.c.Create(fmt.Sprintf("/api/v1/tasks/%d/assignees", taskID), body)
 }
@@ -31,4 +31,10 @@ func (ac *AssigneesClient) Add(taskID int64, body interface{}) (json.RawMessage,
 // Corresponds to DELETE /api/v1/tasks/{taskID}/assignees/{userID}.
 func (ac *AssigneesClient) Remove(taskID, userID int64) (json.RawMessage, error) {
 	return ac.c.Delete(fmt.Sprintf("/api/v1/tasks/%d/assignees/%d", taskID, userID))
+}
+
+// Replace replaces the complete assignee set for a task.
+// Corresponds to PUT /api/v1/tasks/{taskID}/assignees/bulk.
+func (ac *AssigneesClient) Replace(taskID int64, body interface{}) (json.RawMessage, error) {
+	return ac.c.Put(fmt.Sprintf("/api/v1/tasks/%d/assignees/bulk", taskID), body)
 }

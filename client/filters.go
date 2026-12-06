@@ -37,13 +37,13 @@ func (fc *FiltersClient) Get(id int64) (json.RawMessage, error) {
 }
 
 // Create creates a new saved filter.
-// Vikunja uses PUT for creation: PUT /api/v1/filters.
+// Corresponds to POST /api/v1/filters.
 func (fc *FiltersClient) Create(body interface{}) (json.RawMessage, error) {
 	return fc.c.Create("/api/v1/filters", body)
 }
 
 // Update modifies an existing saved filter.
-// Vikunja uses POST for updates: POST /api/v1/filters/{id}.
+// Corresponds to PUT /api/v1/filters/{id}.
 func (fc *FiltersClient) Update(id int64, body interface{}) (json.RawMessage, error) {
 	return fc.c.Update(fmt.Sprintf("/api/v1/filters/%d", id), body)
 }

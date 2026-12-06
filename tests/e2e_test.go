@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/url"
+	"os"
 	"testing"
 
 	"github.com/jeffWelling/vkj/client"
@@ -14,13 +15,13 @@ import (
 	"github.com/jeffWelling/vkj/output"
 )
 
-const (
-	testServerURL = "http://localhost:3456"
-	testToken     = "tk_ddb5fb140b4f55007854c944437e0aa00c1a627d"
-)
-
 // setupTestClient returns a client configured to talk to the local Vikunja instance.
 func setupTestClient() *client.Client {
+	testServerURL := os.Getenv("VIKUNJA_TEST_URL")
+	testToken := os.Getenv("VIKUNJA_TEST_TOKEN")
+	if testServerURL == "" || testToken == "" {
+		panic("VIKUNJA_TEST_URL and VIKUNJA_TEST_TOKEN are required; run make test-integration")
+	}
 	cfg := &config.Config{
 		ServerURL:        testServerURL,
 		Token:            testToken,

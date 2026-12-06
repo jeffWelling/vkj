@@ -37,13 +37,13 @@ func (tc *TeamsClient) Get(id int64) (json.RawMessage, error) {
 }
 
 // Create creates a new team.
-// Vikunja uses PUT for creation: PUT /api/v1/teams.
+// Corresponds to POST /api/v1/teams.
 func (tc *TeamsClient) Create(body interface{}) (json.RawMessage, error) {
 	return tc.c.Create("/api/v1/teams", body)
 }
 
 // Update modifies an existing team.
-// Vikunja uses POST for updates: POST /api/v1/teams/{id}.
+// Corresponds to PUT /api/v1/teams/{id}.
 func (tc *TeamsClient) Update(id int64, body interface{}) (json.RawMessage, error) {
 	return tc.c.Update(fmt.Sprintf("/api/v1/teams/%d", id), body)
 }
@@ -55,7 +55,7 @@ func (tc *TeamsClient) Delete(id int64) (json.RawMessage, error) {
 }
 
 // AddMember adds a user to a team.
-// Corresponds to PUT /api/v1/teams/{id}/members.
+// Corresponds to POST /api/v1/teams/{id}/members.
 func (tc *TeamsClient) AddMember(teamID int64, body interface{}) (json.RawMessage, error) {
 	return tc.c.Create(fmt.Sprintf("/api/v1/teams/%d/members", teamID), body)
 }

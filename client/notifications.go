@@ -31,7 +31,7 @@ func (nc *NotificationsClient) List(page, perPage int) (json.RawMessage, *Pagina
 }
 
 // MarkRead marks a notification as read.
-// Vikunja uses POST for this action: POST /api/v1/notifications/{id}.
+// Corresponds to PUT /api/v1/notifications/{id}.
 func (nc *NotificationsClient) MarkRead(id int64) (json.RawMessage, error) {
-	return nc.c.Update(fmt.Sprintf("/api/v1/notifications/%d", id), nil)
+	return nc.c.Put(fmt.Sprintf("/api/v1/notifications/%d", id), nil)
 }

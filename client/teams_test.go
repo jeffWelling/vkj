@@ -45,7 +45,7 @@ func TestTeamsList(t *testing.T) {
 	}
 }
 
-// TestTeamsCreate verifies that Create sends PUT to /api/v1/teams with the body.
+// TestTeamsCreate verifies that Create sends POST to /api/v1/teams with the body.
 func TestTeamsCreate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -67,8 +67,8 @@ func TestTeamsCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/teams" {
 		t.Errorf("path = %q, want /api/v1/teams", gotPath)
@@ -81,7 +81,7 @@ func TestTeamsCreate(t *testing.T) {
 	}
 }
 
-// TestTeamsAddMember verifies that AddMember sends PUT to /api/v1/teams/{id}/members.
+// TestTeamsAddMember verifies that AddMember sends POST to /api/v1/teams/{id}/members.
 func TestTeamsAddMember(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -103,8 +103,8 @@ func TestTeamsAddMember(t *testing.T) {
 		t.Fatalf("AddMember: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/teams/5/members" {
 		t.Errorf("path = %q, want /api/v1/teams/5/members", gotPath)

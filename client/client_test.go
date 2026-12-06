@@ -286,8 +286,8 @@ func TestGetWithParams(t *testing.T) {
 	}
 }
 
-// TestCreateSendsPUT verifies that Create uses the PUT HTTP method.
-func TestCreateSendsPUT(t *testing.T) {
+// TestCreateSendsPOST verifies that Create uses the POST HTTP method.
+func TestCreateSendsPOST(t *testing.T) {
 	var gotMethod string
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -305,13 +305,13 @@ func TestCreateSendsPUT(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("HTTP method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("HTTP method = %q, want POST", gotMethod)
 	}
 }
 
-// TestUpdateSendsPOST verifies that Update uses the POST HTTP method.
-func TestUpdateSendsPOST(t *testing.T) {
+// TestUpdateSendsPUT verifies that Update uses the PUT HTTP method.
+func TestUpdateSendsPUT(t *testing.T) {
 	var gotMethod string
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -329,8 +329,8 @@ func TestUpdateSendsPOST(t *testing.T) {
 		t.Fatalf("Update: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("HTTP method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("HTTP method = %q, want PUT", gotMethod)
 	}
 }
 
@@ -386,5 +386,26 @@ func TestResponseBodyReturned(t *testing.T) {
 
 	if fmt.Sprint(gotMap) != fmt.Sprint(wantMap) {
 		t.Errorf("response body = %s, want %s", raw, want)
+	}
+}
+
+func TestServerURLAcceptsRootAndLegacyAPISuffixWithoutDoubling(t *testing.T) {
+	for _, suffix := range []string{"", "/api/v1", "/api/v1/"} {
+		t.Run(suffix, func(t *testing.T) {
+			var gotPath string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotPath = r.URL.Path
+				fmt.Fprint(w, `{}`)
+			}))
+			defer srv.Close()
+
+			c := newTestClient(t, srv.URL+suffix)
+			if _, err := c.Get("/api/v1/tasks/1"); err != nil {
+				t.Fatal(err)
+			}
+			if gotPath != "/api/v1/tasks/1" {
+				t.Fatalf("path = %q, want one /api/v1 prefix", gotPath)
+			}
+		})
 	}
 }

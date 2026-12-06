@@ -230,6 +230,65 @@ func TestSaveAndLoad(t *testing.T) {
 	if loaded.Timeout != original.Timeout {
 		t.Errorf("Timeout: got %d, want %d", loaded.Timeout, original.Timeout)
 	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Fatalf("config mode = %o, want 600", got)
+	}
+}
+
+func TestSaveTightensExistingConfigPermissions(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(path, []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := DefaultConfig()
+	cfg.ServerURL = "https://vikunja.example.com/api/v1"
+	if err := cfg.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Fatalf("config mode = %o, want 600", got)
+	}
+	if cfg.ServerURL != "https://vikunja.example.com" {
+		t.Fatalf("normalized URL = %q", cfg.ServerURL)
+	}
+}
+
+func TestNormalizeServerURL(t *testing.T) {
+	tests := []struct {
+		input string
+		want  string
+		ok    bool
+	}{
+		{"https://vikunja.example.com", "https://vikunja.example.com", true},
+		{"https://vikunja.example.com/api/v1", "https://vikunja.example.com", true},
+		{"https://vikunja.example.com/api/v1/", "https://vikunja.example.com", true},
+		{"https://example.com/vikunja/api/v1", "https://example.com/vikunja", true},
+		{"https://vikunja.example.com/api/v2", "", false},
+		{"vikunja.example.com", "", false},
+	}
+	for _, tc := range tests {
+		got, err := NormalizeServerURL(tc.input)
+		if tc.ok && err != nil {
+			t.Errorf("NormalizeServerURL(%q): %v", tc.input, err)
+			continue
+		}
+		if !tc.ok && err == nil {
+			t.Errorf("NormalizeServerURL(%q) unexpectedly succeeded", tc.input)
+			continue
+		}
+		if got != tc.want {
+			t.Errorf("NormalizeServerURL(%q) = %q, want %q", tc.input, got, tc.want)
+		}
+	}
 }
 
 func TestDefaultPath(t *testing.T) {

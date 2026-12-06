@@ -197,7 +197,24 @@ Delete from JSON:
 			}
 		}
 
-		raw, err := apiClient.Relations().Delete(taskID, body)
+		kind, _ := body["relation_kind"].(string)
+		if !validRelationKinds[kind] {
+			return renderError(output.NewAPIError("validation_error", "relation_kind is missing or invalid", nil))
+		}
+		var otherTaskID int64
+		switch value := body["other_task_id"].(type) {
+		case float64:
+			otherTaskID = int64(value)
+		case int64:
+			otherTaskID = value
+		case int:
+			otherTaskID = int64(value)
+		}
+		if otherTaskID == 0 {
+			return renderError(output.NewAPIError("validation_error", "other_task_id is required and must be non-zero", nil))
+		}
+
+		raw, err := apiClient.Relations().Delete(taskID, kind, otherTaskID)
 		if err != nil {
 			return renderError(err.(*output.APIError))
 		}

@@ -37,7 +37,7 @@ func TestTokensList(t *testing.T) {
 	}
 }
 
-// TestTokensCreate verifies that Create sends PUT to /api/v1/tokens with the correct body.
+// TestTokensCreate verifies that Create sends POST to /api/v1/tokens with the correct body.
 func TestTokensCreate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -58,8 +58,8 @@ func TestTokensCreate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/tokens" {
 		t.Errorf("path = %q, want /api/v1/tokens", gotPath)

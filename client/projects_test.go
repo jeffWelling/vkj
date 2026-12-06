@@ -1,9 +1,9 @@
 package client_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
-	"encoding/json"
 	"net/http"
 	"testing"
 )
@@ -48,7 +48,7 @@ func TestProjectsList(t *testing.T) {
 	}
 }
 
-// TestProjectsCreate verifies that Create sends PUT to /api/v1/projects with the body.
+// TestProjectsCreate verifies that Create sends POST to /api/v1/projects with the body.
 func TestProjectsCreate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -70,8 +70,8 @@ func TestProjectsCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/projects" {
 		t.Errorf("path = %q, want /api/v1/projects", gotPath)
@@ -84,7 +84,7 @@ func TestProjectsCreate(t *testing.T) {
 	}
 }
 
-// TestProjectsDuplicate verifies that Duplicate sends PUT to /api/v1/projects/{id}/duplicate.
+// TestProjectsDuplicate verifies that Duplicate sends POST to /api/v1/projects/{id}/duplicate.
 func TestProjectsDuplicate(t *testing.T) {
 	var gotMethod, gotPath string
 
@@ -102,8 +102,8 @@ func TestProjectsDuplicate(t *testing.T) {
 		t.Fatalf("Duplicate: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/10/duplicate" {
 		t.Errorf("path = %q, want /api/v1/projects/10/duplicate", gotPath)

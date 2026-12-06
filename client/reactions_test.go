@@ -36,7 +36,7 @@ func TestReactionsListTask(t *testing.T) {
 	}
 }
 
-// TestReactionsAddTask verifies that AddTask sends PUT to /api/v1/tasks/{taskID}/reactions
+// TestReactionsAddTask verifies that AddTask sends POST to /api/v1/tasks/{taskID}/reactions
 // with the correct request body.
 func TestReactionsAddTask(t *testing.T) {
 	var gotMethod, gotPath string
@@ -58,8 +58,8 @@ func TestReactionsAddTask(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AddTask: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/42/reactions" {
 		t.Errorf("path = %q, want /api/v1/tasks/42/reactions", gotPath)
@@ -94,11 +94,11 @@ func TestReactionsRemoveTask(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RemoveTask: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodDelete {
-		t.Errorf("method = %q, want DELETE", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
-	if gotPath != "/api/v1/tasks/42/reactions" {
-		t.Errorf("path = %q, want /api/v1/tasks/42/reactions", gotPath)
+	if gotPath != "/api/v1/tasks/42/reactions/delete" {
+		t.Errorf("path = %q, want /api/v1/tasks/42/reactions/delete", gotPath)
 	}
 	if gotBody["value"] != "👍" {
 		t.Errorf("body value = %v, want 👍", gotBody["value"])
@@ -128,15 +128,15 @@ func TestReactionsListComment(t *testing.T) {
 	if gotMethod != http.MethodGet {
 		t.Errorf("method = %q, want GET", gotMethod)
 	}
-	if gotPath != "/api/v1/tasks/42/comments/7/reactions" {
-		t.Errorf("path = %q, want /api/v1/tasks/42/comments/7/reactions", gotPath)
+	if gotPath != "/api/v1/comments/7/reactions" {
+		t.Errorf("path = %q, want /api/v1/comments/7/reactions", gotPath)
 	}
 	if raw == nil {
 		t.Fatal("raw response = nil, want non-nil")
 	}
 }
 
-// TestReactionsAddComment verifies that AddComment sends PUT to the comment reactions path.
+// TestReactionsAddComment verifies that AddComment sends POST to the comment reactions path.
 func TestReactionsAddComment(t *testing.T) {
 	var gotMethod, gotPath string
 
@@ -154,18 +154,18 @@ func TestReactionsAddComment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AddComment: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
-	if gotPath != "/api/v1/tasks/42/comments/7/reactions" {
-		t.Errorf("path = %q, want /api/v1/tasks/42/comments/7/reactions", gotPath)
+	if gotPath != "/api/v1/comments/7/reactions" {
+		t.Errorf("path = %q, want /api/v1/comments/7/reactions", gotPath)
 	}
 	if raw == nil {
 		t.Fatal("raw response = nil, want non-nil")
 	}
 }
 
-// TestReactionsRemoveComment verifies that RemoveComment sends DELETE with body to the comment reactions path.
+// TestReactionsRemoveComment verifies the v2.8 POST /comments/{id}/reactions/delete contract.
 func TestReactionsRemoveComment(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -186,11 +186,11 @@ func TestReactionsRemoveComment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RemoveComment: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodDelete {
-		t.Errorf("method = %q, want DELETE", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
-	if gotPath != "/api/v1/tasks/42/comments/7/reactions" {
-		t.Errorf("path = %q, want /api/v1/tasks/42/comments/7/reactions", gotPath)
+	if gotPath != "/api/v1/comments/7/reactions/delete" {
+		t.Errorf("path = %q, want /api/v1/comments/7/reactions/delete", gotPath)
 	}
 	if gotBody["value"] != "🎉" {
 		t.Errorf("body value = %v, want 🎉", gotBody["value"])

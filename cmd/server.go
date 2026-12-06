@@ -4,6 +4,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/jeffWelling/vkj/output"
@@ -151,7 +152,11 @@ Examples:
 			if json.Unmarshal(routesRaw, &routeList) == nil {
 				for _, r := range routeList {
 					if path, ok := r["path"].(string); ok {
-						routes[path] = true
+						if method, ok := r["method"].(string); ok && method != "" {
+							routes[strings.ToUpper(method)+" "+path] = true
+						} else {
+							routes[path] = true
+						}
 					}
 				}
 			} else {
@@ -159,7 +164,12 @@ Examples:
 				var routeMap map[string]interface{}
 				if json.Unmarshal(routesRaw, &routeMap) == nil {
 					for path := range routeMap {
-						routes[path] = true
+						// /routes may return API-token permission groups rather
+						// than literal HTTP paths. Only accept path-shaped keys;
+						// otherwise leave availability unknown.
+						if strings.HasPrefix(path, "/") {
+							routes[path] = true
+						}
 					}
 				}
 			}

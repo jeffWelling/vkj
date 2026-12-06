@@ -37,13 +37,13 @@ func (pc *ProjectsClient) Get(id int64) (json.RawMessage, error) {
 }
 
 // Create creates a new project.
-// Vikunja uses PUT for creation: PUT /api/v1/projects.
+// Corresponds to POST /api/v1/projects.
 func (pc *ProjectsClient) Create(body interface{}) (json.RawMessage, error) {
 	return pc.c.Create("/api/v1/projects", body)
 }
 
 // Update modifies an existing project.
-// Vikunja uses POST for updates: POST /api/v1/projects/{id}.
+// Corresponds to PUT /api/v1/projects/{id}.
 func (pc *ProjectsClient) Update(id int64, body interface{}) (json.RawMessage, error) {
 	return pc.c.Update(fmt.Sprintf("/api/v1/projects/%d", id), body)
 }
@@ -55,7 +55,7 @@ func (pc *ProjectsClient) Delete(id int64) (json.RawMessage, error) {
 }
 
 // Duplicate creates a copy of an existing project.
-// Corresponds to PUT /api/v1/projects/{id}/duplicate.
+// Corresponds to POST /api/v1/projects/{id}/duplicate.
 func (pc *ProjectsClient) Duplicate(id int64) (json.RawMessage, error) {
 	return pc.c.Create(fmt.Sprintf("/api/v1/projects/%d/duplicate", id), nil)
 }

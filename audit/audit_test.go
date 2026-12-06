@@ -268,3 +268,47 @@ func TestRecord_TimestampWithoutZ(t *testing.T) {
 		t.Errorf("filename %q expected to start with 090503-", files[0].Name())
 	}
 }
+
+func TestRecord_RedactsNestedSecretsAndUsesPrivateModes(t *testing.T) {
+	base := t.TempDir()
+	entry := audit.Entry{
+		Timestamp:  "2026-12-06T12:00:00Z",
+		Operation:  "token.create",
+		ResourceID: 1,
+		Command:    `vkj token create --token super-secret --json '{"password":"hunter2"}'`,
+		After: map[string]interface{}{
+			"token":  "tk_cleartext",
+			"nested": []interface{}{map[string]interface{}{"client_secret": "oauth-secret", "title": "safe"}},
+		},
+	}
+	if err := audit.Record(base, entry); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(base, "2026", "12", "06")
+	files, err := os.ReadDir(dir)
+	if err != nil || len(files) != 1 {
+		t.Fatalf("audit files: %v, count=%d", err, len(files))
+	}
+	path := filepath.Join(dir, files[0].Name())
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, secret := range []string{"super-secret", "hunter2", "tk_cleartext", "oauth-secret"} {
+		if strings.Contains(text, secret) {
+			t.Fatalf("audit file contains secret %q: %s", secret, text)
+		}
+	}
+	if !strings.Contains(text, "[REDACTED]") || !strings.Contains(text, "safe") {
+		t.Fatalf("audit redaction lost expected content: %s", text)
+	}
+	fileInfo, _ := os.Stat(path)
+	dirInfo, _ := os.Stat(dir)
+	if fileInfo.Mode().Perm() != 0o600 {
+		t.Fatalf("audit file mode = %o", fileInfo.Mode().Perm())
+	}
+	if dirInfo.Mode().Perm() != 0o700 {
+		t.Fatalf("audit dir mode = %o", dirInfo.Mode().Perm())
+	}
+}

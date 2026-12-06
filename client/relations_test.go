@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestRelationsCreate verifies that Create sends PUT to /api/v1/tasks/{taskID}/relations
+// TestRelationsCreate verifies that Create sends POST to /api/v1/tasks/{taskID}/relations
 // with the correct request body.
 func TestRelationsCreate(t *testing.T) {
 	var gotMethod, gotPath string
@@ -33,8 +33,8 @@ func TestRelationsCreate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/5/relations" {
 		t.Errorf("path = %q, want /api/v1/tasks/5/relations", gotPath)
@@ -50,38 +50,28 @@ func TestRelationsCreate(t *testing.T) {
 	}
 }
 
-// TestRelationsDelete verifies that Delete sends DELETE with body to /api/v1/tasks/{taskID}/relations.
+// TestRelationsDelete verifies that Delete identifies the relation in the v2.8 path.
 func TestRelationsDelete(t *testing.T) {
 	var gotMethod, gotPath string
-	var gotBody map[string]interface{}
 
 	c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
 		gotMethod = r.Method
 		gotPath = r.URL.Path
-		data, _ := io.ReadAll(r.Body)
-		_ = json.Unmarshal(data, &gotBody)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprint(w, `{"message":"relation deleted"}`)
 	})
 	defer srv.Close()
 
-	payload := map[string]interface{}{
-		"other_task_id": float64(10),
-		"relation_kind": "subtask",
-	}
-	raw, err := c.Relations().Delete(5, payload)
+	raw, err := c.Relations().Delete(5, "subtask", 10)
 	if err != nil {
 		t.Fatalf("Delete: unexpected error: %v", err)
 	}
 	if gotMethod != http.MethodDelete {
 		t.Errorf("method = %q, want DELETE", gotMethod)
 	}
-	if gotPath != "/api/v1/tasks/5/relations" {
-		t.Errorf("path = %q, want /api/v1/tasks/5/relations", gotPath)
-	}
-	if gotBody["relation_kind"] != "subtask" {
-		t.Errorf("body relation_kind = %v, want %q", gotBody["relation_kind"], "subtask")
+	if gotPath != "/api/v1/tasks/5/relations/subtask/10" {
+		t.Errorf("path = %q, want /api/v1/tasks/5/relations/subtask/10", gotPath)
 	}
 	if raw == nil {
 		t.Fatal("raw response = nil, want non-nil")

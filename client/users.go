@@ -30,7 +30,7 @@ func (uc *UsersClient) Search(query string) (json.RawMessage, error) {
 }
 
 // UpdateSettings updates general settings for the current user.
-// Corresponds to POST /api/v1/user/settings/general (JWT only).
+// Corresponds to PUT /api/v1/user/settings/general (JWT only).
 func (uc *UsersClient) UpdateSettings(body interface{}) (json.RawMessage, error) {
 	return uc.c.Update("/api/v1/user/settings/general", body)
 }

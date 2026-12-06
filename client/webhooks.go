@@ -31,13 +31,13 @@ func (wc *WebhooksClient) List(projectID int64, page, perPage int) (json.RawMess
 }
 
 // Create creates a new webhook for a project.
-// Vikunja uses PUT for creation: PUT /api/v1/projects/{projectID}/webhooks.
+// Corresponds to POST /api/v1/projects/{projectID}/webhooks.
 func (wc *WebhooksClient) Create(projectID int64, body interface{}) (json.RawMessage, error) {
 	return wc.c.Create(fmt.Sprintf("/api/v1/projects/%d/webhooks", projectID), body)
 }
 
 // Update modifies an existing webhook.
-// Vikunja uses POST for updates: POST /api/v1/projects/{projectID}/webhooks/{webhookID}.
+// Corresponds to PUT /api/v1/projects/{projectID}/webhooks/{webhookID}.
 func (wc *WebhooksClient) Update(projectID, webhookID int64, body interface{}) (json.RawMessage, error) {
 	return wc.c.Update(fmt.Sprintf("/api/v1/projects/%d/webhooks/%d", projectID, webhookID), body)
 }

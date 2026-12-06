@@ -2,8 +2,11 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Config holds all configuration values for the vkj CLI.
@@ -73,7 +76,18 @@ func LoadOrCreate(path string) (*Config, error) {
 
 // Save writes the config as indented JSON to path, creating parent dirs as needed.
 func (c *Config) Save(path string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if c.ServerURL != "" {
+		normalized, err := NormalizeServerURL(c.ServerURL)
+		if err != nil {
+			return err
+		}
+		c.ServerURL = normalized
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
 
@@ -82,7 +96,57 @@ func (c *Config) Save(path string) error {
 		return err
 	}
 
-	return os.WriteFile(path, data, 0o644)
+	return writePrivateFile(path, data)
+}
+
+// NormalizeServerURL validates a Vikunja server URL and returns the server
+// root. The legacy documented /api/v1 suffix is accepted and stripped because
+// vkj adds that prefix to every endpoint. Other API-suffixed paths are rejected
+// to prevent silently constructing invalid doubled or mixed-version URLs.
+func NormalizeServerURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("invalid server URL: %w", err)
+	}
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", fmt.Errorf("invalid server URL %q: expected an absolute http(s) URL", raw)
+	}
+	if u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("invalid server URL %q: query strings and fragments are not allowed", raw)
+	}
+
+	path := strings.TrimRight(u.Path, "/")
+	lowerPath := strings.ToLower(path)
+	if strings.HasSuffix(lowerPath, "/api/v1") {
+		path = path[:len(path)-len("/api/v1")]
+	} else if strings.Contains(lowerPath, "/api/") {
+		return "", fmt.Errorf("invalid server URL %q: provide the server root, not an API-version path", raw)
+	}
+
+	u.Path = strings.TrimRight(path, "/")
+	u.RawPath = ""
+	return strings.TrimRight(u.String(), "/"), nil
+}
+
+func writePrivateFile(path string, data []byte) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if err := f.Chmod(0o600); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // ApplyEnv overrides config values with VIKUNJA_URL and VIKUNJA_TOKEN if set.

@@ -340,8 +340,9 @@ Update via JSON:
 
 var projectDeleteCmd = &cobra.Command{
 	Use:   "delete",
-	Short: "Delete a project",
-	Long: `Permanently remove a project by ID.
+	Short: "Move a project to trash",
+	Long: `Move a project to Vikunja's trash by ID. Use project trash restore to undo,
+or project trash permanent to delete it irreversibly.
 
 Dry run (shows what would be deleted without acting):
   vkj project delete --id 3 --dry-run

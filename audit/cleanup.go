@@ -54,7 +54,13 @@ func Cleanup(basePath string, maxAge time.Duration) error {
 	}
 
 	// Update the sentinel file.
-	if err := os.WriteFile(lastCleanup, []byte(time.Now().Format(time.RFC3339)), 0644); err != nil {
+	if err := os.MkdirAll(basePath, 0o700); err != nil {
+		return fmt.Errorf("audit cleanup: create %s: %w", basePath, err)
+	}
+	if err := os.Chmod(basePath, 0o700); err != nil {
+		return fmt.Errorf("audit cleanup: secure %s: %w", basePath, err)
+	}
+	if err := writePrivateFile(lastCleanup, []byte(time.Now().Format(time.RFC3339))); err != nil {
 		return fmt.Errorf("audit cleanup: write %s: %w", lastCleanup, err)
 	}
 

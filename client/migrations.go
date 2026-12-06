@@ -2,9 +2,10 @@ package client
 
 import (
 	"encoding/json"
+	"fmt"
 )
 
-// MigrationsClient provides methods for interacting with Vikunja migration endpoints.
+// MigrationsClient provides methods for Vikunja v2.8 migration endpoints.
 type MigrationsClient struct {
 	c *Client
 }
@@ -14,62 +15,58 @@ func (c *Client) Migrations() *MigrationsClient {
 	return &MigrationsClient{c: c}
 }
 
-// TodoistStatus returns the migration status for Todoist.
-// Corresponds to GET /api/v1/migration/todoist/status.
-func (mc *MigrationsClient) TodoistStatus() (json.RawMessage, error) {
-	return mc.c.Get("/api/v1/migration/todoist/status")
+func (mc *MigrationsClient) status(provider string) (json.RawMessage, error) {
+	return mc.c.Get(fmt.Sprintf("/api/v1/migration/%s/status", provider))
 }
 
-// TodoistMigrate triggers a Todoist migration.
-// Corresponds to POST /api/v1/migration/todoist/migrate.
-func (mc *MigrationsClient) TodoistMigrate(body interface{}) (json.RawMessage, error) {
-	return mc.c.Update("/api/v1/migration/todoist/migrate", body)
+func (mc *MigrationsClient) fileMigrate(provider, filePath string) (json.RawMessage, error) {
+	return mc.c.UploadMultipart(fmt.Sprintf("/api/v1/migration/%s/migrate", provider), "import", filePath, nil)
 }
 
-// TrelloStatus returns the migration status for Trello.
-// Corresponds to GET /api/v1/migration/trello/status.
-func (mc *MigrationsClient) TrelloStatus() (json.RawMessage, error) {
-	return mc.c.Get("/api/v1/migration/trello/status")
+func (mc *MigrationsClient) CSVStatus() (json.RawMessage, error) {
+	return mc.status("csv")
 }
 
-// TrelloMigrate triggers a Trello migration.
-// Corresponds to POST /api/v1/migration/trello/migrate.
-func (mc *MigrationsClient) TrelloMigrate(body interface{}) (json.RawMessage, error) {
-	return mc.c.Update("/api/v1/migration/trello/migrate", body)
+func (mc *MigrationsClient) CSVDetect(filePath string) (json.RawMessage, error) {
+	return mc.c.UploadMultipart("/api/v1/migration/csv/detect", "import", filePath, nil)
 }
 
-// TickTickStatus returns the migration status for TickTick.
-// Corresponds to GET /api/v1/migration/ticktick/status.
+func (mc *MigrationsClient) CSVPreview(filePath, config string) (json.RawMessage, error) {
+	return mc.c.UploadMultipart("/api/v1/migration/csv/preview", "import", filePath, map[string]string{"config": config})
+}
+
+func (mc *MigrationsClient) CSVMigrate(filePath, config string) (json.RawMessage, error) {
+	return mc.c.UploadMultipart("/api/v1/migration/csv/migrate", "import", filePath, map[string]string{"config": config})
+}
+
+func (mc *MigrationsClient) PlankaStatus() (json.RawMessage, error) {
+	return mc.status("planka")
+}
+
+func (mc *MigrationsClient) PlankaMigrate(body interface{}) (json.RawMessage, error) {
+	return mc.c.Post("/api/v1/migration/planka/migrate", body)
+}
+
 func (mc *MigrationsClient) TickTickStatus() (json.RawMessage, error) {
-	return mc.c.Get("/api/v1/migration/ticktick/status")
+	return mc.status("ticktick")
 }
 
-// TickTickMigrate triggers a TickTick migration via file upload.
-// Corresponds to PUT /api/v1/migration/ticktick/migrate (multipart file upload).
 func (mc *MigrationsClient) TickTickMigrate(filePath string) (json.RawMessage, error) {
-	return mc.c.UploadFile("/api/v1/migration/ticktick/migrate", filePath)
+	return mc.fileMigrate("ticktick", filePath)
 }
 
-// VikunjaFileStatus returns the migration status for Vikunja file imports.
-// Corresponds to GET /api/v1/migration/vikunja-file/status.
 func (mc *MigrationsClient) VikunjaFileStatus() (json.RawMessage, error) {
-	return mc.c.Get("/api/v1/migration/vikunja-file/status")
+	return mc.status("vikunja-file")
 }
 
-// VikunjaFileMigrate triggers a Vikunja file migration via file upload.
-// Corresponds to PUT /api/v1/migration/vikunja-file/migrate (multipart file upload).
 func (mc *MigrationsClient) VikunjaFileMigrate(filePath string) (json.RawMessage, error) {
-	return mc.c.UploadFile("/api/v1/migration/vikunja-file/migrate", filePath)
+	return mc.fileMigrate("vikunja-file", filePath)
 }
 
-// MicrosoftTodoStatus returns the migration status for Microsoft To Do.
-// Corresponds to GET /api/v1/migration/microsoft-todo/status.
-func (mc *MigrationsClient) MicrosoftTodoStatus() (json.RawMessage, error) {
-	return mc.c.Get("/api/v1/migration/microsoft-todo/status")
+func (mc *MigrationsClient) WekanStatus() (json.RawMessage, error) {
+	return mc.status("wekan")
 }
 
-// MicrosoftTodoMigrate triggers a Microsoft To Do migration.
-// Corresponds to POST /api/v1/migration/microsoft-todo/migrate.
-func (mc *MigrationsClient) MicrosoftTodoMigrate(body interface{}) (json.RawMessage, error) {
-	return mc.c.Update("/api/v1/migration/microsoft-todo/migrate", body)
+func (mc *MigrationsClient) WekanMigrate(filePath string) (json.RawMessage, error) {
+	return mc.fileMigrate("wekan", filePath)
 }
