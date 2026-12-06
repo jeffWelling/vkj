@@ -61,13 +61,13 @@ func (tc *TasksClient) Get(id int64) (json.RawMessage, error) {
 }
 
 // Create creates a new task in the given project.
-// Corresponds to POST /api/v1/projects/{projectID}/tasks.
+// Corresponds to PUT /api/v1/projects/{projectID}/tasks.
 func (tc *TasksClient) Create(projectID int64, body interface{}) (json.RawMessage, error) {
 	return tc.c.Create(fmt.Sprintf("/api/v1/projects/%d/tasks", projectID), body)
 }
 
 // Update modifies an existing task.
-// Corresponds to PUT /api/v1/tasks/{id}.
+// Corresponds to POST /api/v1/tasks/{id}.
 func (tc *TasksClient) Update(id int64, body interface{}) (json.RawMessage, error) {
 	return tc.c.Update(fmt.Sprintf("/api/v1/tasks/%d", id), body)
 }

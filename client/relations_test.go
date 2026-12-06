@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestRelationsCreate verifies that Create sends POST to /api/v1/tasks/{taskID}/relations
+// TestRelationsCreate verifies that Create sends PUT to /api/v1/tasks/{taskID}/relations
 // with the correct request body.
 func TestRelationsCreate(t *testing.T) {
 	var gotMethod, gotPath string
@@ -33,8 +33,8 @@ func TestRelationsCreate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/5/relations" {
 		t.Errorf("path = %q, want /api/v1/tasks/5/relations", gotPath)

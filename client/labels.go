@@ -37,15 +37,16 @@ func (lc *LabelsClient) Get(id int64) (json.RawMessage, error) {
 }
 
 // Create creates a new label.
-// Corresponds to POST /api/v1/labels.
+// Corresponds to PUT /api/v1/labels.
 func (lc *LabelsClient) Create(body interface{}) (json.RawMessage, error) {
 	return lc.c.Create("/api/v1/labels", body)
 }
 
-// Update modifies an existing label.
+// Update modifies an existing label. Unlike ordinary v1 resource updates,
+// Vikunja's label endpoint uses PUT for both create and update.
 // Corresponds to PUT /api/v1/labels/{id}.
 func (lc *LabelsClient) Update(id int64, body interface{}) (json.RawMessage, error) {
-	return lc.c.Update(fmt.Sprintf("/api/v1/labels/%d", id), body)
+	return lc.c.Put(fmt.Sprintf("/api/v1/labels/%d", id), body)
 }
 
 // Delete removes a label by ID.

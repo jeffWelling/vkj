@@ -36,7 +36,7 @@ func TestShareUsersList(t *testing.T) {
 	}
 }
 
-// TestShareUsersAdd verifies that Add sends POST to /api/v1/projects/{projectID}/users
+// TestShareUsersAdd verifies that Add sends PUT to /api/v1/projects/{projectID}/users
 // with the correct request body.
 func TestShareUsersAdd(t *testing.T) {
 	var gotMethod, gotPath string
@@ -58,8 +58,8 @@ func TestShareUsersAdd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/10/users" {
 		t.Errorf("path = %q, want /api/v1/projects/10/users", gotPath)

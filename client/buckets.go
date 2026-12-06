@@ -31,13 +31,13 @@ func (bc *BucketsClient) List(projectID, viewID int64, page, perPage int) (json.
 }
 
 // Create creates a new bucket in the given project view.
-// Corresponds to POST /api/v1/projects/{projectID}/views/{viewID}/buckets.
+// Corresponds to PUT /api/v1/projects/{projectID}/views/{viewID}/buckets.
 func (bc *BucketsClient) Create(projectID, viewID int64, body interface{}) (json.RawMessage, error) {
 	return bc.c.Create(fmt.Sprintf("/api/v1/projects/%d/views/%d/buckets", projectID, viewID), body)
 }
 
 // Update modifies an existing bucket.
-// Corresponds to PUT /api/v1/projects/{projectID}/views/{viewID}/buckets/{bucketID}.
+// Corresponds to POST /api/v1/projects/{projectID}/views/{viewID}/buckets/{bucketID}.
 func (bc *BucketsClient) Update(projectID, viewID, bucketID int64, body interface{}) (json.RawMessage, error) {
 	return bc.c.Update(fmt.Sprintf("/api/v1/projects/%d/views/%d/buckets/%d", projectID, viewID, bucketID), body)
 }
@@ -49,9 +49,9 @@ func (bc *BucketsClient) Delete(projectID, viewID, bucketID int64) (json.RawMess
 }
 
 // MoveTask places a task into a bucket in a project view.
-// Corresponds to PUT /api/v1/projects/{project}/views/{view}/buckets/{bucket}/tasks.
+// Corresponds to POST /api/v1/projects/{project}/views/{view}/buckets/{bucket}/tasks.
 func (bc *BucketsClient) MoveTask(projectID, viewID, bucketID, taskID int64) (json.RawMessage, error) {
-	return bc.c.Put(
+	return bc.c.Post(
 		fmt.Sprintf("/api/v1/projects/%d/views/%d/buckets/%d/tasks", projectID, viewID, bucketID),
 		map[string]int64{"task_id": taskID},
 	)

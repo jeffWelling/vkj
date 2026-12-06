@@ -45,7 +45,7 @@ func TestLabelsList(t *testing.T) {
 	}
 }
 
-// TestLabelsCreate verifies that Create sends POST to /api/v1/labels with the body.
+// TestLabelsCreate verifies that Create sends PUT to /api/v1/labels with the body.
 func TestLabelsCreate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -67,8 +67,8 @@ func TestLabelsCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/labels" {
 		t.Errorf("path = %q, want /api/v1/labels", gotPath)

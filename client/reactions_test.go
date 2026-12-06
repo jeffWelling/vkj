@@ -36,7 +36,7 @@ func TestReactionsListTask(t *testing.T) {
 	}
 }
 
-// TestReactionsAddTask verifies that AddTask sends POST to /api/v1/tasks/{taskID}/reactions
+// TestReactionsAddTask verifies that AddTask uses the v1 create verb.
 // with the correct request body.
 func TestReactionsAddTask(t *testing.T) {
 	var gotMethod, gotPath string
@@ -58,8 +58,8 @@ func TestReactionsAddTask(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AddTask: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/42/reactions" {
 		t.Errorf("path = %q, want /api/v1/tasks/42/reactions", gotPath)

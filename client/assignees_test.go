@@ -36,7 +36,7 @@ func TestAssigneesList(t *testing.T) {
 	}
 }
 
-// TestAssigneesAdd verifies that Add sends POST to /api/v1/tasks/{taskID}/assignees
+// TestAssigneesAdd verifies that Add sends PUT to /api/v1/tasks/{taskID}/assignees
 // with the correct request body.
 func TestAssigneesAdd(t *testing.T) {
 	var gotMethod, gotPath string
@@ -58,8 +58,8 @@ func TestAssigneesAdd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/5/assignees" {
 		t.Errorf("path = %q, want /api/v1/tasks/5/assignees", gotPath)

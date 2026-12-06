@@ -87,17 +87,17 @@ func (c *Client) GetWithPagination(path string, params url.Values) (json.RawMess
 	return c.doFull(http.MethodGet, path, nil, params)
 }
 
-// Create performs a POST request to path with body marshalled as JSON.
-// Vikunja v2 uses POST for ordinary resource creation.
+// Create performs a PUT request to path with body marshalled as JSON.
+// Vikunja's /api/v1 contract uses PUT for ordinary resource creation.
 func (c *Client) Create(path string, body interface{}) (json.RawMessage, error) {
-	raw, _, err := c.doFull(http.MethodPost, path, body, nil)
+	raw, _, err := c.doFull(http.MethodPut, path, body, nil)
 	return raw, err
 }
 
-// Update performs a PUT request to path with body marshalled as JSON.
-// Vikunja v2 uses PUT for ordinary full resource updates.
+// Update performs a POST request to path with body marshalled as JSON.
+// Vikunja's /api/v1 contract uses POST for ordinary resource updates.
 func (c *Client) Update(path string, body interface{}) (json.RawMessage, error) {
-	raw, _, err := c.doFull(http.MethodPut, path, body, nil)
+	raw, _, err := c.doFull(http.MethodPost, path, body, nil)
 	return raw, err
 }
 

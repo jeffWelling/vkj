@@ -48,7 +48,7 @@ func TestFiltersList(t *testing.T) {
 	}
 }
 
-// TestFiltersCreate verifies that Create sends POST to /api/v1/filters with the body.
+// TestFiltersCreate verifies that Create sends PUT to /api/v1/filters with the body.
 func TestFiltersCreate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -70,8 +70,8 @@ func TestFiltersCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/filters" {
 		t.Errorf("path = %q, want /api/v1/filters", gotPath)
