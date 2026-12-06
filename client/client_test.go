@@ -286,8 +286,8 @@ func TestGetWithParams(t *testing.T) {
 	}
 }
 
-// TestCreateSendsPOST verifies that Create uses the POST HTTP method.
-func TestCreateSendsPOST(t *testing.T) {
+// TestCreateSendsPUT verifies that Create uses the v1 PUT HTTP method.
+func TestCreateSendsPUT(t *testing.T) {
 	var gotMethod string
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -305,13 +305,13 @@ func TestCreateSendsPOST(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("HTTP method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("HTTP method = %q, want PUT", gotMethod)
 	}
 }
 
-// TestUpdateSendsPUT verifies that Update uses the PUT HTTP method.
-func TestUpdateSendsPUT(t *testing.T) {
+// TestUpdateSendsPOST verifies that Update uses the v1 POST HTTP method.
+func TestUpdateSendsPOST(t *testing.T) {
 	var gotMethod string
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -329,8 +329,8 @@ func TestUpdateSendsPUT(t *testing.T) {
 		t.Fatalf("Update: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("HTTP method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("HTTP method = %q, want POST", gotMethod)
 	}
 }
 

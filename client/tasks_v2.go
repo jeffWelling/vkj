@@ -60,7 +60,7 @@ func (lc *TaskLabelsClient) List(taskID int64) (json.RawMessage, error) {
 }
 
 func (lc *TaskLabelsClient) Add(taskID, labelID int64) (json.RawMessage, error) {
-	return lc.c.Post(fmt.Sprintf("/api/v1/tasks/%d/labels", taskID), map[string]int64{"label_id": labelID})
+	return lc.c.Put(fmt.Sprintf("/api/v1/tasks/%d/labels", taskID), map[string]int64{"label_id": labelID})
 }
 
 func (lc *TaskLabelsClient) Remove(taskID, labelID int64) (json.RawMessage, error) {
@@ -68,5 +68,5 @@ func (lc *TaskLabelsClient) Remove(taskID, labelID int64) (json.RawMessage, erro
 }
 
 func (lc *TaskLabelsClient) Replace(taskID int64, body interface{}) (json.RawMessage, error) {
-	return lc.c.Put(fmt.Sprintf("/api/v1/tasks/%d/labels/bulk", taskID), body)
+	return lc.c.Post(fmt.Sprintf("/api/v1/tasks/%d/labels/bulk", taskID), body)
 }

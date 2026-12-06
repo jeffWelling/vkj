@@ -1,0 +1,28 @@
+{
+  "source": "https://vikunja.homelab.justdev.ca/api/v1/docs.json",
+  "retrieved_at": "2026-12-06",
+  "document_sha256": "50b1be471e341e90c776a43cde7a629a35f3a33f7ee15f5de26c3434c45a4f90",
+  "api_version": "v2.8.0",
+  "base_path": "/api/v1",
+  "operations": {
+    "project_create": {"method": "PUT", "path": "/api/v1/projects"},
+    "project_update": {"method": "POST", "path": "/api/v1/projects/4"},
+    "view_create": {"method": "PUT", "path": "/api/v1/projects/4/views"},
+    "view_update": {"method": "POST", "path": "/api/v1/projects/4/views/2"},
+    "bucket_create": {"method": "PUT", "path": "/api/v1/projects/4/views/2/buckets"},
+    "bucket_update": {"method": "POST", "path": "/api/v1/projects/4/views/2/buckets/9"},
+    "bucket_move_task": {"method": "POST", "path": "/api/v1/projects/4/views/2/buckets/9/tasks"},
+    "label_create": {"method": "PUT", "path": "/api/v1/labels"},
+    "label_update": {"method": "PUT", "path": "/api/v1/labels/3"},
+    "task_list_view": {"method": "GET", "path": "/api/v1/projects/4/views/2/tasks"},
+    "task_create": {"method": "PUT", "path": "/api/v1/projects/4/tasks"},
+    "task_update": {"method": "POST", "path": "/api/v1/tasks/7"},
+    "task_label_add": {"method": "PUT", "path": "/api/v1/tasks/7/labels"},
+    "task_label_remove": {"method": "DELETE", "path": "/api/v1/tasks/7/labels/3"},
+    "comment_create": {"method": "PUT", "path": "/api/v1/tasks/7/comments"},
+    "comment_update": {"method": "POST", "path": "/api/v1/tasks/7/comments/5"},
+    "relation_create": {"method": "PUT", "path": "/api/v1/tasks/7/relations"},
+    "relation_delete": {"method": "DELETE", "path": "/api/v1/tasks/7/relations/blocking/8"},
+    "token_create": {"method": "PUT", "path": "/api/v1/tokens"}
+  }
+}

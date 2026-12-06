@@ -37,13 +37,13 @@ func (vc *ViewsClient) Get(projectID, viewID int64) (json.RawMessage, error) {
 }
 
 // Create creates a new view in the given project.
-// Corresponds to POST /api/v1/projects/{projectID}/views.
+// Corresponds to PUT /api/v1/projects/{projectID}/views.
 func (vc *ViewsClient) Create(projectID int64, body interface{}) (json.RawMessage, error) {
 	return vc.c.Create(fmt.Sprintf("/api/v1/projects/%d/views", projectID), body)
 }
 
 // Update modifies an existing view.
-// Corresponds to PUT /api/v1/projects/{projectID}/views/{viewID}.
+// Corresponds to POST /api/v1/projects/{projectID}/views/{viewID}.
 func (vc *ViewsClient) Update(projectID, viewID int64, body interface{}) (json.RawMessage, error) {
 	return vc.c.Update(fmt.Sprintf("/api/v1/projects/%d/views/%d", projectID, viewID), body)
 }

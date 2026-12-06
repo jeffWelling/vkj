@@ -16,8 +16,8 @@ func TestV28CoreOperationRoutes(t *testing.T) {
 		call   func(*client.Client) error
 	}{
 		{"task labels list", http.MethodGet, "/api/v1/tasks/7/labels", func(c *client.Client) error { _, err := c.TaskLabels().List(7); return err }},
-		{"task label add", http.MethodPost, "/api/v1/tasks/7/labels", func(c *client.Client) error { _, err := c.TaskLabels().Add(7, 3); return err }},
-		{"task labels bulk", http.MethodPut, "/api/v1/tasks/7/labels/bulk", func(c *client.Client) error {
+		{"task label add", http.MethodPut, "/api/v1/tasks/7/labels", func(c *client.Client) error { _, err := c.TaskLabels().Add(7, 3); return err }},
+		{"task labels bulk", http.MethodPost, "/api/v1/tasks/7/labels/bulk", func(c *client.Client) error {
 			_, err := c.TaskLabels().Replace(7, map[string]interface{}{"labels": []interface{}{}})
 			return err
 		}},
@@ -35,7 +35,7 @@ func TestV28CoreOperationRoutes(t *testing.T) {
 		}},
 		{"project users search", http.MethodGet, "/api/v1/projects/4/users/search", func(c *client.Client) error { _, err := c.Projects().SearchUsers(4, "alice"); return err }},
 		{"project restore", http.MethodPost, "/api/v1/projects/4/restore", func(c *client.Client) error { _, err := c.Projects().Restore(4); return err }},
-		{"bucket task move", http.MethodPut, "/api/v1/projects/4/views/2/buckets/9/tasks", func(c *client.Client) error { _, err := c.Buckets().MoveTask(4, 2, 9, 7); return err }},
+		{"bucket task move", http.MethodPost, "/api/v1/projects/4/views/2/buckets/9/tasks", func(c *client.Client) error { _, err := c.Buckets().MoveTask(4, 2, 9, 7); return err }},
 		{"time entry create", http.MethodPost, "/api/v1/time-entries", func(c *client.Client) error {
 			_, err := c.TimeEntries().Create(map[string]string{"start_time": "2026-12-06T12:00:00Z"})
 			return err

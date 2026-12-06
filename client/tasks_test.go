@@ -101,7 +101,7 @@ func TestTasksListZeroOptsOmitted(t *testing.T) {
 	}
 }
 
-// TestTasksCreate verifies that Create sends POST to /api/v1/projects/{id}/tasks
+// TestTasksCreate verifies that Create sends PUT to /api/v1/projects/{id}/tasks
 // with the correct request body.
 func TestTasksCreate(t *testing.T) {
 	var gotMethod, gotPath string
@@ -124,8 +124,8 @@ func TestTasksCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/7/tasks" {
 		t.Errorf("path = %q, want /api/v1/projects/7/tasks", gotPath)
@@ -167,7 +167,7 @@ func TestTasksGet(t *testing.T) {
 	}
 }
 
-// TestTasksUpdate verifies that Update sends PUT to /api/v1/tasks/{id}.
+// TestTasksUpdate verifies that Update sends POST to /api/v1/tasks/{id}.
 func TestTasksUpdate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -189,8 +189,8 @@ func TestTasksUpdate(t *testing.T) {
 		t.Fatalf("Update: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/5" {
 		t.Errorf("path = %q, want /api/v1/tasks/5", gotPath)

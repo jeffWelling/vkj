@@ -16,7 +16,7 @@ func (c *Client) Relations() *RelationsClient {
 }
 
 // Create creates a new relation between tasks.
-// Corresponds to POST /api/v1/tasks/{taskID}/relations.
+// Corresponds to PUT /api/v1/tasks/{taskID}/relations.
 func (rc *RelationsClient) Create(taskID int64, body interface{}) (json.RawMessage, error) {
 	return rc.c.Create(fmt.Sprintf("/api/v1/tasks/%d/relations", taskID), body)
 }

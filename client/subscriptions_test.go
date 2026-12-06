@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestSubscriptionsSubscribe verifies that Subscribe sends POST to /api/v1/subscriptions/{entity}/{entityID}.
+// TestSubscriptionsSubscribe verifies that Subscribe sends PUT to /api/v1/subscriptions/{entity}/{entityID}.
 func TestSubscriptionsSubscribe(t *testing.T) {
 	var gotMethod, gotPath string
 
@@ -24,8 +24,8 @@ func TestSubscriptionsSubscribe(t *testing.T) {
 		t.Fatalf("Subscribe: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/subscriptions/project/7" {
 		t.Errorf("path = %q, want /api/v1/subscriptions/project/7", gotPath)
