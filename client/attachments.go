@@ -22,7 +22,7 @@ func (ac *AttachmentsClient) List(taskID int64) (json.RawMessage, error) {
 }
 
 // Upload attaches a file to a task using multipart/form-data.
-// Vikunja uses PUT for creation: PUT /api/v1/tasks/{taskID}/attachments.
+// Corresponds to multipart POST /api/v1/tasks/{taskID}/attachments.
 func (ac *AttachmentsClient) Upload(taskID int64, filePath string) (json.RawMessage, error) {
 	return ac.c.UploadFile(fmt.Sprintf("/api/v1/tasks/%d/attachments", taskID), filePath)
 }

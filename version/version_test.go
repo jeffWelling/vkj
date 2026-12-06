@@ -15,6 +15,9 @@ func TestIsNewerThan(t *testing.T) {
 		{"3.0.0", "2.2.0", true},
 		{"1.9.9", "2.0.0", false},
 		{"2.2.0", "2.2.1", false},
+		{"v2.8.0", "2.8.0", false},
+		{"v2.8.1", "2.8.0", true},
+		{"2.8.0", "v2.8.1", false},
 	}
 	for _, tc := range tests {
 		got := IsNewerThan(tc.serverVersion, tc.maxTested)

@@ -37,20 +37,20 @@ Set your Vikunja server URL and API token. Choose one method:
 **Environment variables (recommended for CI and agents):**
 
 ```bash
-export VIKUNJA_URL=https://vikunja.example.com/api/v1
+export VIKUNJA_URL=https://vikunja.example.com
 export VIKUNJA_TOKEN=your-api-token
 ```
 
 **Config file:**
 
 ```bash
-vkj config init --url https://vikunja.example.com/api/v1 --token your-api-token
+vkj config init --url https://vikunja.example.com --token your-api-token
 ```
 
 **Username/password login (stores a JWT session):**
 
 ```bash
-vkj config init --url https://vikunja.example.com/api/v1
+vkj config init --url https://vikunja.example.com
 vkj login --username alice --password secret
 ```
 
@@ -75,7 +75,7 @@ vkj task get --id 42
 # Update a task
 vkj task update --id 42 --done true
 
-# Delete a task (destructive operations require --confirm)
+# Move a task to trash (destructive operations require --confirm)
 vkj task delete --id 42 --confirm
 ```
 
@@ -87,7 +87,7 @@ Location: `~/.config/vkj/config.json`
 
 ```json
 {
-  "server_url": "https://vikunja.example.com/api/v1",
+  "server_url": "https://vikunja.example.com",
   "token": "your-api-token",
   "default_output": "json",
   "timeout": 30,
@@ -108,6 +108,13 @@ Location: `~/.config/vkj/config.json`
 ### Precedence
 
 CLI flags > environment variables > config file > defaults.
+
+Use the Vikunja server root as `server_url`; vkj appends `/api/v1` itself. A
+legacy URL ending exactly in `/api/v1` is normalized to the root. Other
+API-version suffixes are rejected to avoid mixed or doubled API paths.
+
+Configuration and session files are stored with mode `0600`. Audit directories
+use `0700` and audit files use `0600`.
 
 ## Output Format
 
@@ -178,22 +185,23 @@ Errors use the same structure with `success: false`:
 
 | Resource | Subcommands | Description |
 |----------|-------------|-------------|
-| `task` | `list`, `get`, `create`, `update`, `delete`, `ensure` | Tasks within projects |
-| `project` | `list`, `get`, `create`, `update`, `delete`, `duplicate`, `ensure` | Projects (top-level containers) |
+| `task` | `list`, `get`, `create`, `update`, `delete`, `ensure`, `duplicate`, `position`, `read`, `labels`, `trash` | Tasks within projects |
+| `project` | `list`, `get`, `create`, `update`, `delete`, `duplicate`, `ensure`, `users`, `trash` | Projects (top-level containers) |
 | `label` | `list`, `get`, `create`, `update`, `delete`, `ensure` | Color-coded labels |
 | `comment` | `list`, `get`, `create`, `update`, `delete` | Comments on tasks |
 | `view` | `list`, `get`, `create`, `update`, `delete` | Project views (list, kanban, table, gantt) |
-| `bucket` | `list`, `create`, `update`, `delete`, `ensure` | Kanban buckets within views |
+| `bucket` | `list`, `create`, `update`, `delete`, `ensure`, `move-task` | Kanban buckets within views |
 | `filter` | `list`, `get`, `create`, `update`, `delete`, `ensure` | Saved filter presets |
 | `attachment` | `list`, `upload`, `download`, `delete` | Task file attachments |
+| `time-entry` | `list`, `get`, `create`, `update`, `delete` | Global, project, and task time entries |
 
 ### Collaboration
 
 | Resource | Subcommands | Description |
 |----------|-------------|-------------|
 | `team` | `list`, `get`, `create`, `update`, `delete`, `add-member`, `remove-member` | Team management |
-| `assignee` | `list`, `add`, `remove` | Task assignees |
-| `share` | `list`, `get`, `create`, `update`, `delete` | Project link shares |
+| `assignee` | `list`, `add`, `remove`, `bulk` | Task assignees |
+| `share` | `list`, `get`, `create`, `delete` | Project link shares (v2.8 has no update route) |
 | `share-user` | `list`, `add`, `update`, `remove` | Per-user project sharing |
 | `share-team` | `list`, `add`, `update`, `remove` | Per-team project sharing |
 | `reaction` | `list`, `add`, `remove` | Emoji reactions on tasks/comments |
@@ -211,10 +219,11 @@ Errors use the same structure with `success: false`:
 | `token` | `list`, `create`, `delete` | API token management |
 | `user` | `get`, `search`, `settings` | User info and settings |
 | `login` / `logout` | - | JWT session management |
-| `migration` | `todoist`, `trello`, `ticktick`, `vikunja-file`, `microsoft-todo` | Data import from other services |
+| `migration` | `csv`, `planka`, `ticktick`, `vikunja-file`, `wekan` | Vikunja 2.8 data migrators |
 | `completion` | `bash`, `zsh`, `fish` | Shell completion scripts |
 
-Each migration service supports `status` and `migrate` subcommands.
+Each migration service supports `status` and `migrate`; CSV also supports
+`detect` and `preview`.
 
 For detailed flags and usage, run `vkj <resource> <command> --help`.
 
@@ -234,7 +243,10 @@ Discover all available commands and their server availability:
 vkj server schema
 ```
 
-The schema output includes the full command tree, flags, and whether each endpoint is available on the connected server. Results are cached for 24 hours; use `--no-cache` to rebuild.
+The schema output includes the full command tree, flags, mapped HTTP method/path,
+and an `available`, `unavailable`, or `unknown` availability state. `unknown`
+means the server did not provide enough route metadata; vkj does not guess.
+Results are cached for 24 hours; use `--no-cache` to rebuild.
 
 ### Idempotent operations
 
@@ -280,7 +292,19 @@ echo '{"title":"Test"}' | vkj task create --project-id 3 --json -
 
 ### Audit log
 
-All mutations are logged locally with before/after snapshots at `~/.local/share/vkj/audit/`. Disable per-call with `--skip-audit-log`.
+All mutations are logged locally with before/after snapshots at
+`~/.config/vkj/audit/`. Token, password, secret, credential, authorization,
+and API-key fields are recursively redacted. Disable per-call with
+`--skip-audit-log`.
+
+### Rich text
+
+Vikunja v2.8 returns and accepts task descriptions and comments as HTML by
+default, and vkj preserves that server default. Plain `--description`,
+`--comment`, and JSON values are therefore HTML-capable strings, not implicitly
+Markdown. Vikunja's Markdown representation requires the API's explicit
+`format=markdown`/`X-Vikunja-Format` contract, which this CLI does not currently
+expose.
 
 ### Example: Claude Code / MCP integration
 
@@ -331,13 +355,15 @@ make test
 
 ### Integration tests
 
-Requires a running Vikunja instance. Set up the test environment first:
+The integration target starts pinned Vikunja 2.8.0, injects an ephemeral JWT
+only into the test process, runs both tagged suites, and tears the instance down:
 
 ```bash
-make test-setup       # Start Vikunja via podman-compose
-make test-integration # Run all tests including integration
-make test-teardown    # Stop and clean up
+make test-integration
 ```
+
+Use `make test-setup` / `make test-teardown` only when you want to keep the
+dedicated test instance running for manual investigation.
 
 ### E2E tests
 

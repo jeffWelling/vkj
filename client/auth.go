@@ -21,5 +21,5 @@ func (ac *AuthClient) Login(username, password string) (json.RawMessage, error) 
 		"username": username,
 		"password": password,
 	}
-	return ac.c.Update("/api/v1/login", body)
+	return ac.c.Post("/api/v1/login", body)
 }

@@ -5,6 +5,7 @@ package client
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/jeffWelling/vkj/config"
@@ -12,9 +13,14 @@ import (
 )
 
 func integrationClient() *Client {
+	serverURL := os.Getenv("VIKUNJA_TEST_URL")
+	token := os.Getenv("VIKUNJA_TEST_TOKEN")
+	if serverURL == "" || token == "" {
+		panic("VIKUNJA_TEST_URL and VIKUNJA_TEST_TOKEN are required; run make test-integration")
+	}
 	cfg := &config.Config{
-		ServerURL: "http://localhost:3456",
-		Token:     "tk_ddb5fb140b4f55007854c944437e0aa00c1a627d",
+		ServerURL: serverURL,
+		Token:     token,
 		Timeout:   30,
 	}
 	return New(cfg, logging.Nop(), false)

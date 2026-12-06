@@ -83,8 +83,8 @@ func TestUsersUpdateSettings(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateSettings: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/user/settings/general" {
 		t.Errorf("path = %q, want /api/v1/user/settings/general", gotPath)

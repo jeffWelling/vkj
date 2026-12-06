@@ -85,7 +85,7 @@ func TestViewsGet(t *testing.T) {
 	}
 }
 
-// TestViewsCreate verifies that Create sends PUT to the correct project views path
+// TestViewsCreate verifies that Create sends POST to the correct project views path
 // with the supplied request body.
 func TestViewsCreate(t *testing.T) {
 	var gotMethod, gotPath string
@@ -108,8 +108,8 @@ func TestViewsCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/3/views" {
 		t.Errorf("path = %q, want /api/v1/projects/3/views", gotPath)
@@ -122,7 +122,7 @@ func TestViewsCreate(t *testing.T) {
 	}
 }
 
-// TestViewsUpdate verifies that Update sends POST to the correct project/view path.
+// TestViewsUpdate verifies that Update sends PUT to the correct project/view path.
 func TestViewsUpdate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -144,8 +144,8 @@ func TestViewsUpdate(t *testing.T) {
 		t.Fatalf("Update: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/3/views/7" {
 		t.Errorf("path = %q, want /api/v1/projects/3/views/7", gotPath)

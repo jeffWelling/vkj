@@ -53,7 +53,7 @@ func TestBucketsList(t *testing.T) {
 	}
 }
 
-// TestBucketsCreate verifies that Create sends PUT to the correct project/view/buckets path
+// TestBucketsCreate verifies that Create sends POST to the correct project/view/buckets path
 // with the supplied request body.
 func TestBucketsCreate(t *testing.T) {
 	var gotMethod, gotPath string
@@ -76,8 +76,8 @@ func TestBucketsCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/3/views/7/buckets" {
 		t.Errorf("path = %q, want /api/v1/projects/3/views/7/buckets", gotPath)
@@ -90,7 +90,7 @@ func TestBucketsCreate(t *testing.T) {
 	}
 }
 
-// TestBucketsUpdate verifies that Update sends POST to the correct bucket path.
+// TestBucketsUpdate verifies that Update sends PUT to the correct bucket path.
 func TestBucketsUpdate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -112,8 +112,8 @@ func TestBucketsUpdate(t *testing.T) {
 		t.Fatalf("Update: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/3/views/7/buckets/2" {
 		t.Errorf("path = %q, want /api/v1/projects/3/views/7/buckets/2", gotPath)

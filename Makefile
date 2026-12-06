@@ -15,7 +15,7 @@ test:
 	go test ./... -short -v
 
 test-integration:
-	go test ./... -v
+	bash testdata/setup.sh go test -tags=integration,e2e ./... -v
 
 lint:
 	golangci-lint run ./...
@@ -46,4 +46,4 @@ test-setup:
 	bash testdata/setup.sh
 
 test-teardown:
-	podman-compose -f testdata/docker-compose.yml down -v
+	podman compose -f testdata/docker-compose.yml down -v

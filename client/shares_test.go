@@ -76,7 +76,7 @@ func TestSharesGet(t *testing.T) {
 	}
 }
 
-// TestSharesCreate verifies that Create sends PUT to /api/v1/projects/{projectID}/shares
+// TestSharesCreate verifies that Create sends POST to /api/v1/projects/{projectID}/shares
 // with the correct request body.
 func TestSharesCreate(t *testing.T) {
 	var gotMethod, gotPath string
@@ -98,8 +98,8 @@ func TestSharesCreate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/10/shares" {
 		t.Errorf("path = %q, want /api/v1/projects/10/shares", gotPath)
@@ -140,31 +140,15 @@ func TestSharesDelete(t *testing.T) {
 	}
 }
 
-// TestSharesUpdate verifies that Update sends POST to /api/v1/projects/{projectID}/shares/{shareID}.
+// TestSharesUpdate verifies that v2.8's missing update route is reported honestly.
 func TestSharesUpdate(t *testing.T) {
-	var gotMethod, gotPath string
-
 	c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
-		gotMethod = r.Method
-		gotPath = r.URL.Path
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, `{"id":5,"right":2}`)
+		t.Fatal("unexpected request")
 	})
 	defer srv.Close()
 
 	payload := map[string]interface{}{"right": float64(2)}
-	raw, err := c.Shares().Update(10, 5, payload)
-	if err != nil {
-		t.Fatalf("Update: unexpected error: %v", err)
-	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
-	}
-	if gotPath != "/api/v1/projects/10/shares/5" {
-		t.Errorf("path = %q, want /api/v1/projects/10/shares/5", gotPath)
-	}
-	if raw == nil {
-		t.Fatal("raw response = nil, want non-nil")
+	if _, err := c.Shares().Update(10, 5, payload); err == nil {
+		t.Fatal("Update unexpectedly succeeded")
 	}
 }

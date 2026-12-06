@@ -1,143 +1,128 @@
 package client_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
-// TestMigrationsStatusRoutes verifies that all status methods hit the correct paths.
-func TestMigrationsStatusRoutes(t *testing.T) {
-	// Use separate subtests per source to keep tests independent.
+func TestMigrationStatusesMatchV28Providers(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+	}{
+		{name: "csv", path: "/api/v1/migration/csv/status"},
+		{name: "planka", path: "/api/v1/migration/planka/status"},
+		{name: "ticktick", path: "/api/v1/migration/ticktick/status"},
+		{name: "vikunja-file", path: "/api/v1/migration/vikunja-file/status"},
+		{name: "wekan", path: "/api/v1/migration/wekan/status"},
+	}
 
-	t.Run("TodoistStatus", func(t *testing.T) {
-		var gotPath string
-		c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
-			gotPath = r.URL.Path
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusOK)
-			fmt.Fprint(w, `{"status":"idle"}`)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var gotPath string
+			c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
+				gotPath = r.URL.Path
+				fmt.Fprint(w, `{"status":"idle"}`)
+			})
+			defer srv.Close()
+
+			var err error
+			switch tc.name {
+			case "csv":
+				_, err = c.Migrations().CSVStatus()
+			case "planka":
+				_, err = c.Migrations().PlankaStatus()
+			case "ticktick":
+				_, err = c.Migrations().TickTickStatus()
+			case "vikunja-file":
+				_, err = c.Migrations().VikunjaFileStatus()
+			case "wekan":
+				_, err = c.Migrations().WekanStatus()
+			}
+			if err != nil {
+				t.Fatalf("status: %v", err)
+			}
+			if gotPath != tc.path {
+				t.Fatalf("path = %q, want %q", gotPath, tc.path)
+			}
 		})
-		defer srv.Close()
-
-		raw, err := c.Migrations().TodoistStatus()
-		if err != nil {
-			t.Fatalf("TodoistStatus: unexpected error: %v", err)
-		}
-		if gotPath != "/api/v1/migration/todoist/status" {
-			t.Errorf("path = %q, want /api/v1/migration/todoist/status", gotPath)
-		}
-		if raw == nil {
-			t.Fatal("raw = nil, want non-nil")
-		}
-	})
-
-	t.Run("TrelloStatus", func(t *testing.T) {
-		var gotPath string
-		c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
-			gotPath = r.URL.Path
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusOK)
-			fmt.Fprint(w, `{"status":"idle"}`)
-		})
-		defer srv.Close()
-
-		raw, err := c.Migrations().TrelloStatus()
-		if err != nil {
-			t.Fatalf("TrelloStatus: unexpected error: %v", err)
-		}
-		if gotPath != "/api/v1/migration/trello/status" {
-			t.Errorf("path = %q, want /api/v1/migration/trello/status", gotPath)
-		}
-		if raw == nil {
-			t.Fatal("raw = nil, want non-nil")
-		}
-	})
-
-	t.Run("MicrosoftTodoStatus", func(t *testing.T) {
-		var gotPath string
-		c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
-			gotPath = r.URL.Path
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusOK)
-			fmt.Fprint(w, `{"status":"idle"}`)
-		})
-		defer srv.Close()
-
-		raw, err := c.Migrations().MicrosoftTodoStatus()
-		if err != nil {
-			t.Fatalf("MicrosoftTodoStatus: unexpected error: %v", err)
-		}
-		if gotPath != "/api/v1/migration/microsoft-todo/status" {
-			t.Errorf("path = %q, want /api/v1/migration/microsoft-todo/status", gotPath)
-		}
-		if raw == nil {
-			t.Fatal("raw = nil, want non-nil")
-		}
-	})
-}
-
-// TestMigrationsTodoistMigrate verifies POST to the correct migrate path with body.
-func TestMigrationsTodoistMigrate(t *testing.T) {
-	var gotMethod, gotPath string
-	var gotBody map[string]interface{}
-
-	c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
-		gotMethod = r.Method
-		gotPath = r.URL.Path
-		data, _ := io.ReadAll(r.Body)
-		_ = json.Unmarshal(data, &gotBody)
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, `{"message":"migration started"}`)
-	})
-	defer srv.Close()
-
-	payload := map[string]interface{}{"code": "oauth_code_here"}
-	raw, err := c.Migrations().TodoistMigrate(payload)
-	if err != nil {
-		t.Fatalf("TodoistMigrate: unexpected error: %v", err)
-	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
-	}
-	if gotPath != "/api/v1/migration/todoist/migrate" {
-		t.Errorf("path = %q, want /api/v1/migration/todoist/migrate", gotPath)
-	}
-	if gotBody["code"] != "oauth_code_here" {
-		t.Errorf("body code = %v, want %q", gotBody["code"], "oauth_code_here")
-	}
-	if raw == nil {
-		t.Fatal("raw = nil, want non-nil")
 	}
 }
 
-// TestMigrationsTrelloMigrate verifies POST to the Trello migrate path.
-func TestMigrationsTrelloMigrate(t *testing.T) {
+func TestMigrationPlankaMigrateUsesPost(t *testing.T) {
 	var gotMethod, gotPath string
-
 	c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
-		gotMethod = r.Method
-		gotPath = r.URL.Path
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, `{"message":"migration started"}`)
+		gotMethod, gotPath = r.Method, r.URL.Path
+		fmt.Fprint(w, `{"message":"started"}`)
 	})
 	defer srv.Close()
 
-	raw, err := c.Migrations().TrelloMigrate(map[string]interface{}{"code": "trello_code"})
+	_, err := c.Migrations().PlankaMigrate(map[string]string{"url": "https://planka.example", "token": "secret"})
 	if err != nil {
-		t.Fatalf("TrelloMigrate: unexpected error: %v", err)
+		t.Fatal(err)
 	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPost || gotPath != "/api/v1/migration/planka/migrate" {
+		t.Fatalf("request = %s %s", gotMethod, gotPath)
 	}
-	if gotPath != "/api/v1/migration/trello/migrate" {
-		t.Errorf("path = %q, want /api/v1/migration/trello/migrate", gotPath)
+}
+
+func TestMigrationFileUploadUsesImportFieldAndPost(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "export.csv")
+	if err := os.WriteFile(path, []byte("title\nhello\n"), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	if raw == nil {
-		t.Fatal("raw = nil, want non-nil")
+
+	var gotMethod, gotPath, gotFilename string
+	c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod, gotPath = r.Method, r.URL.Path
+		file, header, err := r.FormFile("import")
+		if err != nil {
+			t.Errorf("FormFile(import): %v", err)
+			return
+		}
+		defer file.Close()
+		gotFilename = header.Filename
+		_, _ = io.Copy(io.Discard, file)
+		fmt.Fprint(w, `{"message":"started"}`)
+	})
+	defer srv.Close()
+
+	_, err := c.Migrations().TickTickMigrate(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotMethod != http.MethodPost || gotPath != "/api/v1/migration/ticktick/migrate" || gotFilename != "export.csv" {
+		t.Fatalf("request = %s %s filename=%q", gotMethod, gotPath, gotFilename)
+	}
+}
+
+func TestMigrationCSVPreviewSendsConfigField(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "import.csv")
+	if err := os.WriteFile(path, []byte("title\nhello\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var gotConfig string
+	c, srv := testClient(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			t.Fatal(err)
+		}
+		gotConfig = r.FormValue("config")
+		fmt.Fprint(w, `{"projects":[]}`)
+	})
+	defer srv.Close()
+
+	_, err := c.Migrations().CSVPreview(path, `{"delimiter":","}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotConfig != `{"delimiter":","}` {
+		t.Fatalf("config = %q", gotConfig)
 	}
 }

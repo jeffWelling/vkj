@@ -37,13 +37,13 @@ func (cc *CommentsClient) Get(taskID, commentID int64) (json.RawMessage, error) 
 }
 
 // Create creates a new comment on a task.
-// Vikunja uses PUT for creation: PUT /api/v1/tasks/{taskID}/comments.
+// Corresponds to POST /api/v1/tasks/{taskID}/comments.
 func (cc *CommentsClient) Create(taskID int64, body interface{}) (json.RawMessage, error) {
 	return cc.c.Create(fmt.Sprintf("/api/v1/tasks/%d/comments", taskID), body)
 }
 
 // Update modifies an existing comment.
-// Vikunja uses POST for updates: POST /api/v1/tasks/{taskID}/comments/{commentID}.
+// Corresponds to PUT /api/v1/tasks/{taskID}/comments/{commentID}.
 func (cc *CommentsClient) Update(taskID, commentID int64, body interface{}) (json.RawMessage, error) {
 	return cc.c.Update(fmt.Sprintf("/api/v1/tasks/%d/comments/%d", taskID, commentID), body)
 }

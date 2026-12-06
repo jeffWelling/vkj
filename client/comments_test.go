@@ -76,7 +76,7 @@ func TestCommentsGet(t *testing.T) {
 	}
 }
 
-// TestCommentsCreate verifies that Create sends PUT to /api/v1/tasks/{taskID}/comments
+// TestCommentsCreate verifies that Create sends POST to /api/v1/tasks/{taskID}/comments
 // with the correct request body.
 func TestCommentsCreate(t *testing.T) {
 	var gotMethod, gotPath string
@@ -98,8 +98,8 @@ func TestCommentsCreate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/7/comments" {
 		t.Errorf("path = %q, want /api/v1/tasks/7/comments", gotPath)
@@ -140,7 +140,7 @@ func TestCommentsDelete(t *testing.T) {
 	}
 }
 
-// TestCommentsUpdate verifies that Update sends POST to /api/v1/tasks/{taskID}/comments/{commentID}.
+// TestCommentsUpdate verifies that Update sends PUT to /api/v1/tasks/{taskID}/comments/{commentID}.
 func TestCommentsUpdate(t *testing.T) {
 	var gotMethod, gotPath string
 
@@ -158,8 +158,8 @@ func TestCommentsUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update: unexpected error: %v", err)
 	}
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/tasks/7/comments/5" {
 		t.Errorf("path = %q, want /api/v1/tasks/7/comments/5", gotPath)

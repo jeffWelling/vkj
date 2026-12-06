@@ -22,7 +22,7 @@ func (tc *TokensClient) List() (json.RawMessage, error) {
 }
 
 // Create creates a new API token.
-// Vikunja uses PUT for creation: PUT /api/v1/tokens.
+// Corresponds to POST /api/v1/tokens.
 func (tc *TokensClient) Create(body interface{}) (json.RawMessage, error) {
 	return tc.c.Create("/api/v1/tokens", body)
 }

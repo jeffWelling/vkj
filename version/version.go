@@ -9,7 +9,7 @@ var (
 	BuildDate = "unknown"
 
 	// Highest Vikunja server version we've tested against
-	MaxTestedServerVersion = "2.2.0"
+	MaxTestedServerVersion = "2.8.0"
 )
 
 // IsNewerThan returns true if serverVersion is strictly greater than maxTested.
@@ -31,6 +31,7 @@ func IsNewerThan(serverVersion, maxTested string) bool {
 
 // parseSemver splits a "MAJOR.MINOR.PATCH" string into a [3]int.
 func parseSemver(v string) [3]int {
+	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
 	parts := strings.SplitN(v, ".", 3)
 	var result [3]int
 	for i := 0; i < 3 && i < len(parts); i++ {

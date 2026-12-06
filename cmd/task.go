@@ -469,8 +469,9 @@ Update via JSON (full or partial body):
 
 var taskDeleteCmd = &cobra.Command{
 	Use:   "delete",
-	Short: "Delete a task",
-	Long: `Permanently remove a task by ID.
+	Short: "Move a task to trash",
+	Long: `Move a task to Vikunja's trash by ID. Use task trash restore to undo,
+or task trash permanent to delete it irreversibly.
 
 Dry run (shows what would be deleted without acting):
   vkj task delete --id 42 --dry-run

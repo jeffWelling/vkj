@@ -145,6 +145,13 @@ func initGlobals(cmd *cobra.Command) error {
 		flagSkipVersionCheck,
 		flagSkipAuditLog,
 	)
+	if cfg.ServerURL != "" {
+		normalized, normalizeErr := config.NormalizeServerURL(cfg.ServerURL)
+		if normalizeErr != nil {
+			return output.NewAPIError("validation_error", normalizeErr.Error(), nil)
+		}
+		cfg.ServerURL = normalized
+	}
 
 	// 4. Honour NO_COLOR convention (https://no-color.org).
 	if os.Getenv("NO_COLOR") != "" {

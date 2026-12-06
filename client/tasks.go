@@ -61,13 +61,13 @@ func (tc *TasksClient) Get(id int64) (json.RawMessage, error) {
 }
 
 // Create creates a new task in the given project.
-// Vikunja uses PUT for creation: PUT /api/v1/projects/{projectID}/tasks.
+// Corresponds to POST /api/v1/projects/{projectID}/tasks.
 func (tc *TasksClient) Create(projectID int64, body interface{}) (json.RawMessage, error) {
 	return tc.c.Create(fmt.Sprintf("/api/v1/projects/%d/tasks", projectID), body)
 }
 
 // Update modifies an existing task.
-// Vikunja uses POST for updates: POST /api/v1/tasks/{id}.
+// Corresponds to PUT /api/v1/tasks/{id}.
 func (tc *TasksClient) Update(id int64, body interface{}) (json.RawMessage, error) {
 	return tc.c.Update(fmt.Sprintf("/api/v1/tasks/%d", id), body)
 }
@@ -86,7 +86,7 @@ func (tc *TasksClient) ListByProject(projectID, viewID int64, opts TaskListOptio
 }
 
 // BulkUpdate applies a bulk update to multiple tasks.
-// Corresponds to POST /api/v1/tasks/bulk.
+// Corresponds to PUT /api/v1/tasks/bulk.
 func (tc *TasksClient) BulkUpdate(body interface{}) (json.RawMessage, error) {
-	return tc.c.Update("/api/v1/tasks/bulk", body)
+	return tc.c.Put("/api/v1/tasks/bulk", body)
 }

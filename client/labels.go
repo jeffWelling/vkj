@@ -37,13 +37,13 @@ func (lc *LabelsClient) Get(id int64) (json.RawMessage, error) {
 }
 
 // Create creates a new label.
-// Vikunja uses PUT for creation: PUT /api/v1/labels.
+// Corresponds to POST /api/v1/labels.
 func (lc *LabelsClient) Create(body interface{}) (json.RawMessage, error) {
 	return lc.c.Create("/api/v1/labels", body)
 }
 
 // Update modifies an existing label.
-// Vikunja uses POST for updates: POST /api/v1/labels/{id}.
+// Corresponds to PUT /api/v1/labels/{id}.
 func (lc *LabelsClient) Update(id int64, body interface{}) (json.RawMessage, error) {
 	return lc.c.Update(fmt.Sprintf("/api/v1/labels/%d", id), body)
 }

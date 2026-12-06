@@ -45,7 +45,7 @@ func TestWebhooksList(t *testing.T) {
 	}
 }
 
-// TestWebhooksCreate verifies that Create sends PUT to /api/v1/projects/{id}/webhooks with the body.
+// TestWebhooksCreate verifies that Create sends POST to /api/v1/projects/{id}/webhooks with the body.
 func TestWebhooksCreate(t *testing.T) {
 	var gotMethod, gotPath string
 	var gotBody map[string]interface{}
@@ -70,8 +70,8 @@ func TestWebhooksCreate(t *testing.T) {
 		t.Fatalf("Create: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPut {
-		t.Errorf("method = %q, want PUT", gotMethod)
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
 	}
 	if gotPath != "/api/v1/projects/3/webhooks" {
 		t.Errorf("path = %q, want /api/v1/projects/3/webhooks", gotPath)

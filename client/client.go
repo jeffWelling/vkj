@@ -43,6 +43,11 @@ type Client struct {
 // If insecure is true, TLS certificate verification is skipped.
 // The default transport is cloned to avoid mutating the global.
 func New(cfg *config.Config, logger *logging.Logger, insecure bool) *Client {
+	clientCfg := *cfg
+	if normalized, err := config.NormalizeServerURL(clientCfg.ServerURL); err == nil {
+		clientCfg.ServerURL = normalized
+	}
+
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 
 	if insecure {
@@ -58,7 +63,7 @@ func New(cfg *config.Config, logger *logging.Logger, insecure bool) *Client {
 	}
 
 	return &Client{
-		cfg:    cfg,
+		cfg:    &clientCfg,
 		http:   httpClient,
 		logger: logger,
 	}
@@ -82,17 +87,35 @@ func (c *Client) GetWithPagination(path string, params url.Values) (json.RawMess
 	return c.doFull(http.MethodGet, path, nil, params)
 }
 
-// Create performs a PUT request to path with body marshalled as JSON.
-// Vikunja uses PUT for resource creation.
+// Create performs a POST request to path with body marshalled as JSON.
+// Vikunja v2 uses POST for ordinary resource creation.
 func (c *Client) Create(path string, body interface{}) (json.RawMessage, error) {
+	raw, _, err := c.doFull(http.MethodPost, path, body, nil)
+	return raw, err
+}
+
+// Update performs a PUT request to path with body marshalled as JSON.
+// Vikunja v2 uses PUT for ordinary full resource updates.
+func (c *Client) Update(path string, body interface{}) (json.RawMessage, error) {
 	raw, _, err := c.doFull(http.MethodPut, path, body, nil)
 	return raw, err
 }
 
-// Update performs a POST request to path with body marshalled as JSON.
-// Vikunja uses POST for resource updates.
-func (c *Client) Update(path string, body interface{}) (json.RawMessage, error) {
+// Post performs an endpoint-specific POST request.
+func (c *Client) Post(path string, body interface{}) (json.RawMessage, error) {
 	raw, _, err := c.doFull(http.MethodPost, path, body, nil)
+	return raw, err
+}
+
+// Put performs an endpoint-specific PUT request.
+func (c *Client) Put(path string, body interface{}) (json.RawMessage, error) {
+	raw, _, err := c.doFull(http.MethodPut, path, body, nil)
+	return raw, err
+}
+
+// Patch performs a partial update with PATCH.
+func (c *Client) Patch(path string, body interface{}) (json.RawMessage, error) {
+	raw, _, err := c.doFull(http.MethodPatch, path, body, nil)
 	return raw, err
 }
 
@@ -110,10 +133,16 @@ func (c *Client) DeleteWithBody(path string, body interface{}) (json.RawMessage,
 	return raw, err
 }
 
-// UploadFile sends a multipart/form-data PUT request to path, attaching the
+// UploadFile sends a multipart/form-data POST request to path, attaching the
 // file at filePath as the "files" form field (Vikunja's expected field name).
 // Returns the raw JSON response body or a mapped error.
 func (c *Client) UploadFile(path string, filePath string) (json.RawMessage, error) {
+	return c.UploadMultipart(path, "files", filePath, nil)
+}
+
+// UploadMultipart sends a multipart/form-data POST request with one file and
+// optional string fields. fileField must match the endpoint's OpenAPI schema.
+func (c *Client) UploadMultipart(path, fileField, filePath string, fields map[string]string) (json.RawMessage, error) {
 	f, err := os.Open(filePath)
 	if err != nil {
 		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to open file: %s", err), nil)
@@ -123,12 +152,17 @@ func (c *Client) UploadFile(path string, filePath string) (json.RawMessage, erro
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 
-	fw, err := mw.CreateFormFile("files", filepath.Base(filePath))
+	fw, err := mw.CreateFormFile(fileField, filepath.Base(filePath))
 	if err != nil {
 		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to create form file: %s", err), nil)
 	}
 	if _, err := io.Copy(fw, f); err != nil {
 		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to copy file data: %s", err), nil)
+	}
+	for name, value := range fields {
+		if err := mw.WriteField(name, value); err != nil {
+			return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to write multipart field %s: %s", name, err), nil)
+		}
 	}
 	if err := mw.Close(); err != nil {
 		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to close multipart writer: %s", err), nil)
@@ -136,7 +170,7 @@ func (c *Client) UploadFile(path string, filePath string) (json.RawMessage, erro
 
 	fullURL := strings.TrimRight(c.cfg.ServerURL, "/") + path
 
-	req, err := http.NewRequest(http.MethodPut, fullURL, &buf)
+	req, err := http.NewRequest(http.MethodPost, fullURL, &buf)
 	if err != nil {
 		return nil, output.NewAPIError("validation_error", fmt.Sprintf("failed to build request: %s", err), nil)
 	}
@@ -150,7 +184,7 @@ func (c *Client) UploadFile(path string, filePath string) (json.RawMessage, erro
 	if err != nil {
 		apiErr := mapNetworkError(err)
 		c.logger.Info("http request failed",
-			"method", http.MethodPut,
+			"method", http.MethodPost,
 			"path", path,
 			"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
 			"error", apiErr.Code,
@@ -160,7 +194,7 @@ func (c *Client) UploadFile(path string, filePath string) (json.RawMessage, erro
 	defer resp.Body.Close() //nolint:errcheck
 
 	c.logger.Info("http request",
-		"method", http.MethodPut,
+		"method", http.MethodPost,
 		"path", path,
 		"status", strconv.Itoa(resp.StatusCode),
 		"duration_ms", strconv.FormatInt(duration.Milliseconds(), 10),
@@ -294,10 +328,10 @@ func (c *Client) doFull(method, path string, body interface{}, params url.Values
 		return nil, nil, output.NewAPIError("server_error", fmt.Sprintf("failed to read response body: %s", err), nil)
 	}
 
-	c.logger.Debug("http response body",
+	c.logger.Debug("http response",
 		"method", method,
 		"path", path,
-		"body", string(respBytes),
+		"response_bytes", strconv.Itoa(len(respBytes)),
 	)
 
 	// Extract pagination headers.

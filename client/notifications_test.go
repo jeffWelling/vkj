@@ -43,7 +43,7 @@ func TestNotificationsList(t *testing.T) {
 	}
 }
 
-// TestNotificationsMarkRead verifies that MarkRead sends POST to /api/v1/notifications/{id}.
+// TestNotificationsMarkRead verifies that MarkRead sends PUT to /api/v1/notifications/{id}.
 func TestNotificationsMarkRead(t *testing.T) {
 	var gotMethod, gotPath string
 
@@ -61,8 +61,8 @@ func TestNotificationsMarkRead(t *testing.T) {
 		t.Fatalf("MarkRead: unexpected error: %v", err)
 	}
 
-	if gotMethod != http.MethodPost {
-		t.Errorf("method = %q, want POST", gotMethod)
+	if gotMethod != http.MethodPut {
+		t.Errorf("method = %q, want PUT", gotMethod)
 	}
 	if gotPath != "/api/v1/notifications/1" {
 		t.Errorf("path = %q, want /api/v1/notifications/1", gotPath)
